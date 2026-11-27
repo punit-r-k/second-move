@@ -1,0 +1,18 @@
+import { defineConfig } from "@playwright/test";
+export default defineConfig({
+  testDir: "tests/browser",
+  timeout: 90000,
+  use: {
+    baseURL: process.env.TEST_BASE_URL ?? "http://localhost:3000",
+    viewport: { width: 1440, height: 1000 },
+  },
+  webServer: process.env.TEST_BASE_URL
+    ? undefined
+    : {
+        command: "npm run start",
+        url: "http://localhost:3000",
+        reuseExistingServer: true,
+        timeout: 60000,
+      },
+  workers: 1,
+});

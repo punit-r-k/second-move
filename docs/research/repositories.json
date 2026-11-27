@@ -1,0 +1,62 @@
+[
+  {
+    "repo": "official-stockfish/Stockfish",
+    "url": "https://github.com/official-stockfish/Stockfish",
+    "stars": 17514,
+    "observedAt": "2026-11-27T22:52:17.224Z",
+    "ref": "sf_19",
+    "revision": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "repositoryLicense": "GPL-3.0",
+    "use": "UCI search and NNUE evaluation; official release binary, unmodified"
+  },
+  {
+    "repo": "jhlywa/chess.js",
+    "url": "https://github.com/jhlywa/chess.js",
+    "stars": 4467,
+    "observedAt": "2026-11-27T22:52:17.844Z",
+    "ref": "v1.4.0",
+    "revision": "ce1ff9e9fc342984ff75ca475ab39f37888cb28a",
+    "repositoryLicense": "BSD-2-Clause",
+    "use": "PGN parsing, legal move generation, SAN, repetition-aware replay"
+  },
+  {
+    "repo": "lichess-org/chessground",
+    "url": "https://github.com/lichess-org/chessground",
+    "stars": 1391,
+    "observedAt": "2026-11-27T22:52:18.760Z",
+    "ref": "master",
+    "revision": "b4f605018e1043640c917e82a74b214cb58e4a05",
+    "repositoryLicense": "GPL-3.0",
+    "use": "Board rendering, click/drag movement, animation; package version locked in package-lock.json"
+  },
+  {
+    "repo": "lichess-org/lila",
+    "url": "https://github.com/lichess-org/lila",
+    "stars": 19035,
+    "observedAt": "2026-11-27T22:52:19.271Z",
+    "ref": "3e2f075403046f1b5a1ec315d7769b56ecd03058",
+    "revision": "3e2f075403046f1b5a1ec315d7769b56ecd03058",
+    "repositoryLicense": "AGPL-3.0",
+    "use": "12 cburnett piece SVGs and purple board PNG, with separate asset licenses"
+  },
+  {
+    "repo": "github/awesome-copilot",
+    "url": "https://github.com/github/awesome-copilot",
+    "stars": 41633,
+    "observedAt": "2026-11-27T22:52:19.725Z",
+    "ref": "93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf",
+    "revision": "93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf",
+    "repositoryLicense": "MIT",
+    "use": "Reviewed create-readme skill; documentation structure only"
+  },
+  {
+    "repo": "vercel-labs/agent-skills",
+    "url": "https://github.com/vercel-labs/agent-skills",
+    "stars": 35032,
+    "observedAt": "2026-11-27T22:52:20.205Z",
+    "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "repositoryLicense": "See per-skill LICENSE",
+    "use": "Reviewed React/Next.js performance guidance; no runtime dependency"
+  }
+]

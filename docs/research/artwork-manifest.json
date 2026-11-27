@@ -1,0 +1,135 @@
+{
+  "revision": "3e2f075403046f1b5a1ec315d7769b56ecd03058",
+  "items": [
+    {
+      "source": "public/piece/cburnett/wP.svg",
+      "dest": "public/pieces/wP.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wP.svg",
+      "sha256": "a8bd79f344ea69a577cdd7b11cbab7bbebfc157cce01c6d29b8f2edf1c44068e",
+      "bytes": 455,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/wN.svg",
+      "dest": "public/pieces/wN.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wN.svg",
+      "sha256": "43d8bed9cd40836335072a20f52d30237e6e2cbe304ffb13e258fa1d576c156a",
+      "bytes": 648,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/wB.svg",
+      "dest": "public/pieces/wB.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wB.svg",
+      "sha256": "8bf4f38cc170686775f81158934301942b07e3f1162e76c6305e76d66aaa0910",
+      "bytes": 755,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/wR.svg",
+      "dest": "public/pieces/wR.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wR.svg",
+      "sha256": "05746153e11de3ff4a43d6725f704e226e5d5b49c6ff170ed598d3e9883f2cd5",
+      "bytes": 531,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/wQ.svg",
+      "dest": "public/pieces/wQ.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wQ.svg",
+      "sha256": "9c0a960b360e08cea48eedab54e852107145de289b81a82fe27942045e2ab665",
+      "bytes": 827,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/wK.svg",
+      "dest": "public/pieces/wK.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/wK.svg",
+      "sha256": "09837f1f99dae2d05c2a0bfb5ce0fb9f37a95b124de44f428a08ae18d7b7c557",
+      "bytes": 642,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bP.svg",
+      "dest": "public/pieces/bP.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bP.svg",
+      "sha256": "93e11e46deceff0768211a28df3e39c6d3427aa172bdb5e3928b025bd2858587",
+      "bytes": 353,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bN.svg",
+      "dest": "public/pieces/bN.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bN.svg",
+      "sha256": "72e1565fbc9024015dcb6ee28d918c876523119f6f552c0a40d3118c13a67e13",
+      "bytes": 837,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bB.svg",
+      "dest": "public/pieces/bB.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bB.svg",
+      "sha256": "48ff9dba84dae861b1a81ac58f4647e05cee8a827acad1618bf11beaedcce60d",
+      "bytes": 738,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bR.svg",
+      "dest": "public/pieces/bR.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bR.svg",
+      "sha256": "5928b86919ae815f5d35dea8a25f5a84c3f8839468a137e429d42f618185cbcd",
+      "bytes": 612,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bQ.svg",
+      "dest": "public/pieces/bQ.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bQ.svg",
+      "sha256": "2d0162d1fe776ac5a4d307d4f6e5960804273edc0d3743f1c97a158f5a64c4b1",
+      "bytes": 965,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/piece/cburnett/bK.svg",
+      "dest": "public/pieces/bK.svg",
+      "license": "GPL-2.0-or-later",
+      "author": "Colin M. L. Burnett",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/piece/cburnett/bK.svg",
+      "sha256": "2dc3caba39a67a707ebc27f4e41b727dd5252f4f49da695fc15cc2589dd92a47",
+      "bytes": 815,
+      "review": "Static SVG; no scripts, event handlers, embedded resources, entity declarations, or external references."
+    },
+    {
+      "source": "public/images/board/purple.png",
+      "dest": "public/board/purple.png",
+      "license": "AGPL-3.0-or-later",
+      "author": "Lila authors and pirouetti",
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/3e2f075403046f1b5a1ec315d7769b56ecd03058/public/images/board/purple.png",
+      "sha256": "0a9f76bd9a53e0fcb190121899f0e0a86eb91e916e7bc8f67a4b0f8d48478fa1",
+      "bytes": 2410,
+      "review": "PNG signature, dimensions and size checked."
+    }
+  ]
+}

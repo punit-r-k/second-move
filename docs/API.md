@@ -1,0 +1,55 @@
+# API and stored data
+
+All routes are in `src/app/api`. Requests use JSON. Responses containing user analysis have `Cache-Control: no-store`. Validation errors return `{ "error": "message" }` with HTTP 400; a mismatched Origin gives 403, an oversized body 413, a non-JSON content type 415, and warm-instance load guards 429 with Retry-After. Operational engine errors currently use a readable error response with 400 as well; they are retryable through the interface.
+
+## POST /api/import
+
+```json
+{"username":"public_username"}
+```
+
+Username: 1–25 ASCII letters, digits, underscores or hyphens. Body cap: 200 bytes. Reads at most three newest available archive months; selects up to 20 eligible games. Returns games, skipped count, duplicate count, skip-reason counts, monthsRead, and a scope notice. The browser shows counts and records imported games; raw reason counts remain available in the response.
+
+## POST /api/analyze
+
+```json
+{
+  "id":"browser-task-id",
+  "pgn":"[Event \"Example\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"1-0\"]\n\n1. e4 e5 1-0",
+  "player":"w",
+  "white":"A",
+  "black":"B",
+  "date":"2026.01.01",
+  "source":"PGN upload"
+}
+```
+
+Body cap: 100,000 bytes. PGN: 10–50,000 characters; legal standard chess, 1–240 half-moves, completed Result header. Player is `w` or `b`. Unknown keys are rejected. White, black, date and source are bounded display metadata, never engine commands or fetch URLs. The server generates its own content ID from the PGN plus player color.
+
+Returns `Analysis`: schema version, game, actual engine identity, elapsed time, plies, screened count, checked candidate count, withheld verification count, mate/non-finite screening count, unclassified count, retained findings, and phase aggregates. The unclassified counter counts verified rule misses before nearby-finding suppression, so it may exceed retained unclassified examples.
+
+Each finding contains a stable content/ply ID, initial FEN, full prior UCI prefix, decision FEN, actual and preferred UCI/SAN moves, conservative loss, both measured losses, ordered-rule concept and explanation, two PVs (at most eight plies each), shared variation tree, four recorded depths, phase, and graph summary. Full attack adjacency lists are built transiently; only counts are saved.
+
+## POST /api/grade
+
+```json
+{
+  "initialFen":"r5k1/5pp1/8/8/8/8/5PPP/R5K1 w - - 0 1",
+  "prefix":[],
+  "move":"a1a8"
+}
+```
+
+Body cap: 10,000 bytes. FEN is at most 150 characters; prefix at most 240 valid UCI strings. The server replays every move and validates the candidate's legality. A terminal position cannot be graded. Return: verdict (`accepted`, `retry`, `inconclusive`), finite loss or null, best move, and short engine continuation. Stored browser attempt IDs use finding ID plus UCI move, avoiding duplicate counts.
+
+The endpoint is stateless. It cannot verify that this position belongs to a user's saved historical game; that needs authenticated server-owned evidence records in a later version.
+
+## GET /api/health
+
+Returns ready/missing-engine status, pinned engine release, and analysis schema version. It checks the installed manifest, rather than starting a process. A successful analysis or grade is the actual executable smoke test.
+
+## Limits
+
+One warm function instance allows at most two active engine requests and 30 requests per apparent IP per minute. The rate map has bounded size and expiry. These are local guards, not a global quota. Multiple Vercel instances do not share the counters. The browser deliberately sends one analysis request at a time.
+
+The only intentional persistent application store is IndexedDB database `second-move-v1`, object store `workspace`, key `current`. The saved schema contains version, username, queued tasks/results, attempts, selection, and optional practice state. IndexedDB transactions resolve after commit. Writes are serialized in the browser to prevent older snapshots overwriting newer ones. Clearing the workspace retains the database schema and replaces the record with an empty state.
