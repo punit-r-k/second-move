@@ -1,0 +1,43 @@
+{
+  "base": "https://second-move-punit-kothakondas-projects.vercel.app",
+  "at": "2026-11-27T23:15:52.848Z",
+  "checks": [
+    {
+      "route": "/",
+      "status": 200,
+      "elapsedMs": 629
+    },
+    {
+      "route": "/api/health",
+      "status": 200,
+      "elapsedMs": 281,
+      "engine": "sf_19"
+    },
+    {
+      "route": "/api/analyze",
+      "status": 200,
+      "elapsedMs": 2261,
+      "engine": "Stockfish 19",
+      "screened": 2,
+      "checked": 1,
+      "findings": 1,
+      "engineElapsedMs": 1905
+    },
+    {
+      "route": "/api/grade",
+      "status": 200,
+      "elapsedMs": 2130,
+      "verdict": "accepted"
+    },
+    {
+      "route": "/api/import",
+      "status": 200,
+      "elapsedMs": 512,
+      "publicTestAccount": "hikaru",
+      "games": 0,
+      "skipped": 1598,
+      "monthsRead": 3
+    }
+  ],
+  "passed": true
+}

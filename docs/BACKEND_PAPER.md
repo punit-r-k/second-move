@@ -169,7 +169,7 @@ For phase $q$, let $D_q$ contain the selected player's decisions with finite scr
 
 $$\overline L_q=\frac{\sum_{i\in D_q}\widehat L_i}{|D_q|}.$$
 
-The table also shows all own decisions assigned to that phase, the finite-comparison denominator, and the count whose screening loss is at least 100 cp. Empty denominators display 'No data.' Mate or non-finite omissions are counted separately in coverage.
+The table also shows all own decisions assigned to that phase, the eligible finite-comparison denominator, and the count whose screening loss is at least 100 cp. Empty denominators display 'No data.' Mate, bounded-score, and incomplete-budget omissions are counted separately in coverage.
 
 These numbers use quick screening, not deep verification of every move. They describe this sample, search budget, and phase heuristic. They cannot support a phase Elo, opening repertoire quality score, or an endgame-technique rating. Opponent strength, time pressure, position difficulty, and game selection all confound such interpretations.
 
@@ -232,7 +232,7 @@ Reproducing exact engine scores across platforms is not guaranteed. The initial 
 ## 15. References
 
 1. Texas A&M, [CSCE 221 official qualifying-exam syllabus](https://engineering.tamu.edu/electrical/academics/degrees/graduate/phd-qualifying-exams/csce221.html) and [undergraduate catalog](https://catalog.tamu.edu/undergraduate/engineering/computer-science/). These support the course-topic mapping, not an assertion that this project is course-approved.
-2. Stockfish developers, [Stockfish source and sf_19 release](https://github.com/official-stockfish/Stockfish/tree/sf_19), [UCI commands](https://official-stockfish.github.io/docs/stockfish-wiki/UCI-%26-Commands.html). Engine behavior and protocol configuration.
+2. Stockfish developers, [Stockfish source and sf_19 release](https://github.com/official-stockfish/Stockfish/tree/sf_19), [UCI protocol and commands](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands). Engine behavior and protocol configuration.
 3. chess.js maintainers, [chess.js](https://github.com/jhlywa/chess.js). Legal move generation, PGN handling, board replay, attack queries.
 4. Lichess, [Chessground](https://github.com/lichess-org/chessground), [Lila artwork licensing](https://github.com/lichess-org/lila/blob/3e2f075403046f1b5a1ec315d7769b56ecd03058/COPYING.md). Board behavior and artwork provenance.
 5. Chess.com, [Published Data API](https://www.chess.com/news/view/published-data-api), [PubAPI use and independent branding guidance](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it). Public read-only access and identity constraints.

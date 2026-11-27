@@ -2,7 +2,7 @@
 
 Personal chess analysis that turns repeated mistakes into positions to practice.
 
-[Backend paper](docs/BACKEND_PAPER.md) · [Design decisions](docs/DECISIONS.md) · [Build guide](docs/README.md) · [Validation](docs/VALIDATION.md)
+[Live app](https://second-move-punit-kothakondas-projects.vercel.app) · [Backend paper](docs/BACKEND_PAPER.md) · [Design decisions](docs/DECISIONS.md) · [Build guide](docs/README.md) · [Validation](docs/VALIDATION.md)
 
 ![Analysis workspace showing a constructed game, repeated tactical pattern, board, and engine evidence](docs/screenshots/analysis-desktop.png)
 

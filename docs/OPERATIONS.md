@@ -38,6 +38,8 @@ Use the authenticated Vercel connector or an authenticated Vercel CLI in the use
 
 After deployment: load `/`, request `/api/health`, analyze one constructed sample through `/api/analyze`, and grade its preferred move through `/api/grade`. A health manifest alone does not prove the native executable can run. Inspect build/runtime logs if execution fails.
 
+The repeatable smoke command is `node scripts/smoke.mjs https://your-deployment.vercel.app`. It records statuses, synthetic-game counts, grading verdict, and scoped import counts in `docs/research/deployment-smoke.json`; it does not save real player PGNs. It also makes one public archive request sequence for the test account hikaru, which may legitimately return no games under the rapid-only filter.
+
 ## Persistence and privacy
 
 The app stores its workspace only in the current browser's IndexedDB. There is no server result database. Browser closure can lose the current request result, so the next load restarts unfinished tasks. Clear-browser-data actions delete results and attempts. Export produces a local JSON file with PGNs, analysis, and attempts; treat it as personal game data. Backup export exists; automatic restore is not implemented in this version.

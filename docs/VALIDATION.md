@@ -1,11 +1,11 @@
 # Validation record
 
-Date: 2026-11-27. Checks below distinguish executed behavior from unmeasured claims. Final deployment evidence will be added after publishing.
+Date: 2026-11-27. Checks below distinguish executed behavior from unmeasured claims.
 
 ## Local checks
 
 - Production Next.js build completed successfully on Windows x64 with Node 24.12.0.
-- Algorithm and native-engine tests passed after replacing time-only budgets with fixed node counts. The suite covers top-k selection, FIFO compaction, variation sharing, score uncertainty, incomplete budgets, capture rules, rook opportunities, attack graph, phase assignment, Black perspective, recurrence, root restriction, game analysis, and grading.
+- All 19 algorithm and native-engine tests passed after replacing time-only budgets with fixed node counts. The suite covers top-k selection, FIFO compaction, variation sharing, score uncertainty, incomplete budgets, capture rules, rook opportunities, attack graph, phase assignment, Black perspective, recurrence, root restriction, game analysis, and grading.
 - Browser workflow passed against a local production server: two constructed games actually analyzed, saved after reload, a good alternative graded, revealed practice state retained, and a 390 px mobile page without horizontal overflow.
 - Malformed-request browser/API checks passed for illegal positions, newline injection, cross-origin submission, and incomplete-game records.
 - npm audit reported zero known production dependency vulnerabilities at the time run. This is a registry advisory check, not a security certification.
@@ -21,4 +21,26 @@ The original sample position accidentally allowed forced mate. Mate abstention c
 
 ## Not measured
 
-No natural-game labeled precision/recall study, user-learning study, rating-gain study, global-load test, complete accessibility audit, or end-to-end security review has been performed. The narrow positional rule is a review suggestion. The warm-instance load guards do not establish a global quota. Public-archive import and hosted native-process execution require separate smoke checks; those results will be recorded below once observed.
+No natural-game labeled precision/recall study, user-learning study, rating-gain study, global-load test, complete accessibility audit, or end-to-end security review has been performed. The narrow positional rule is a review suggestion. The warm-instance load guards do not establish a global quota.
+
+## Hosted checks
+
+The public production URL is [second-move-punit-kothakondas-projects.vercel.app](https://second-move-punit-kothakondas-projects.vercel.app), owned by the user's Vercel team. Source is [punit-r-k/second-move](https://github.com/punit-r-k/second-move). The first deployment built successfully with the Linux Stockfish archive and traced native executable.
+
+The [recorded deployment smoke test](research/deployment-smoke.json) checked:
+
+| Request | Observed result | Single-request wall time |
+| --- | --- | ---: |
+| GET / | 200, application HTML | 629 ms |
+| GET /api/health | 200, sf_19 manifest | 281 ms |
+| POST /api/analyze | 200, Stockfish 19; 2 own decisions screened, 1 candidate checked, 1 supported finding | 2,261 ms |
+| POST /api/grade | 200, preferred move accepted | 2,130 ms |
+| POST /api/import | 200; public test account hikaru, 3 archive months inspected, 1,598 out-of-scope games skipped, 0 eligible rapid games | 512 ms |
+
+These are smoke observations from one small constructed game, not a latency benchmark or evidence that a maximum-length game finishes in the same time. The zero-game import result confirms the scoped empty-state path; it does not validate importing an account with 20 eligible games.
+
+GitHub Actions [run 46081398025](https://github.com/punit-r-k/second-move/actions/runs/46081398025) completed successfully on Ubuntu with dependency installation, engine setup, type check, all 19 tests, and production build. This separately exercises the Linux binary rather than only the Windows development binary.
+
+The same two Playwright workflow/API checks also passed against the public production URL (12.0 seconds total). The actual hosted UI completed both sample analyses, persisted the report after reload, accepted the capture alternative, retained revealed practice state, rendered the correct nine pieces after a mobile resize, and rejected malformed/cross-origin requests. The checked-in screenshots are from this hosted run.
+
+Documentation checks found no missing local Markdown links or unbalanced fenced code blocks. All 13 checked-in artwork files matched their recorded SHA-256 values. The main README contained no emoji characters in the tested Unicode range. The backend paper contains approximately 4,137 whitespace-separated words.

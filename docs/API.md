@@ -28,7 +28,7 @@ Body cap: 100,000 bytes. PGN: 10–50,000 characters; legal standard chess, 1–
 
 Returns `Analysis`: schema version, game, actual engine identity, elapsed time, plies, screened count, checked candidate count, withheld verification count, mate/non-finite screening count, unclassified count, retained findings, and phase aggregates. The unclassified counter counts verified rule misses before nearby-finding suppression, so it may exceed retained unclassified examples.
 
-Each finding contains a stable content/ply ID, initial FEN, full prior UCI prefix, decision FEN, actual and preferred UCI/SAN moves, conservative loss, both measured losses, ordered-rule concept and explanation, two PVs (at most eight plies each), shared variation tree, four recorded depths, phase, and graph summary. Full attack adjacency lists are built transiently; only counts are saved.
+Each finding contains a stable content/ply ID, initial FEN, full prior UCI prefix, decision FEN, actual and preferred UCI/SAN moves, conservative loss, both measured losses, ordered-rule concept and explanation, two PVs (at most eight plies each), shared variation tree, four recorded depths and node counts, phase, and graph summary. Full attack adjacency lists are built transiently; only counts are saved. Screening uses 3,000 nodes; comparisons use 15,000 and 30,000 nodes, with safety time caps and abstention for unfinished budgets.
 
 ## POST /api/grade
 
