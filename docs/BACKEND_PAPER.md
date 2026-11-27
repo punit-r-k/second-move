@@ -48,7 +48,11 @@ The browser record contains the input game, a task state, the result, and any fa
 
 ## 3. Input integrity and position history
 
-Chess.com import uses documented public archive endpoints. It needs a public username, not an account password or a write-capable account connection. The import request accepts a restricted username syntax, constructs the archive-list URL itself, validates returned monthly URLs against the same player and host, reads up to three newest archive months, and selects up to 20 completed rated standard rapid games. Redirects are rejected. The application does not scrape undocumented pages.
+Chess.com import uses documented public archive endpoints. It needs a public username, not an account password or a write-capable account connection. The import request accepts a restricted username syntax, constructs the archive-list URL itself, and validates returned monthly URLs against the same player and host. The selected count defaults to 50 and can be any integer from 1–100. It includes completed standard games across time controls and rated/unrated play. Redirects are rejected. The application does not scrape undocumented pages.
+
+Archives are visited newest first and records within each archive are sorted by finish timestamp. Each bounded request reads at most three archive months. When more history is needed, an exclusive YYYY/MM cursor identifies the next older page. The browser continues until it has the selected number of unique eligible games or history is exhausted; there is no overall three-month cutoff. The cursor is based on the last month read rather than an array offset, so a newly added archive month does not shift continuation membership. Unsupported records remain skipped and counted, so 'most recent' means the most recent eligible completed standard records, not inclusion of variants or games beyond the 240-ply limit.
+
+The report applies the selected window before concept aggregation and phase statistics. Refreshing replaces window membership, reusing engine results for identical PGN/player-color pairs rather than letting older imports accumulate. Reducing the count immediately narrows the report and practice pool. PGN uploads use recorded end/UTC timestamps; unknown or tied dates retain supplied order. For a fetched monthly archive of m records, ordering costs O(m log m); sorting at most 100 saved games costs O(w log w), with w ≤ 100. A Map/Set handles content deduplication and cached-result lookup.
 
 PGN upload is an alternative input path. chess.js parses the game, generates the legal move history, and rejects illegal sequences. The analysis limit is 240 half-moves. PGNs with a nonstandard Variant header are rejected. Setup positions are allowed through a valid FEN header. A completed Result header is required by the analysis endpoint. A resignation can be a completed game without a checkmate position, so board terminality is not required at the end of the PGN.
 
@@ -195,7 +199,7 @@ Texas A&M's official CSCE 221 description includes abstract data types, stacks, 
 
 | Structure | Application | Complexity / limit |
 | --- | --- | --- |
-| Array | Legal move history, game list, results | Indexed access O(1); bounded at 240 plies / 20 games |
+| Array | Legal move history, game list, results | Indexed access O(1); bounded at 240 plies / 100 saved games, default report window 50 |
 | Stack | Move replay/undo in chess.js; explicit DFS helper over variation tree | Push/pop O(1); tree traversal O(V+E) excluding path-copy output size |
 | FIFO queue | Serial client game requests | Amortized O(1) enqueue/dequeue through a head index and occasional compaction |
 | Binary min-heap | Six greatest screening candidates | O(n log k) selection, O(k) retained memory |

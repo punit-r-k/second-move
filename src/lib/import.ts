@@ -1,5 +1,7 @@
 import { fromPgn, parseGame } from "./chess";
 import type { GameInput } from "./types";
+import { DEFAULT_GAME_LIMIT, MAX_GAME_LIMIT } from "./game-window";
+const MONTHS_PER_REQUEST = 3;
 async function get(url: string) {
   const response = await fetch(url, {
     headers: {
@@ -25,23 +27,34 @@ async function get(url: string) {
     throw new Error("This archive is too large. Upload selected games as PGN.");
   return JSON.parse(text);
 }
-export async function importGames(username: string) {
+export async function importGames(
+  username: string,
+  limit = DEFAULT_GAME_LIMIT,
+  before?: string,
+) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_GAME_LIMIT)
+    throw new Error(`Choose between 1 and ${MAX_GAME_LIMIT} games.`);
   const name = username.toLowerCase();
   const listing = await get(
     "https://api.chess.com/pub/player/" + name + "/games/archives",
   );
   if (!Array.isArray(listing.archives))
     throw new Error("Chess.com returned an invalid archive list.");
-  const archives = (listing.archives as unknown[])
-    .filter(
-      (a): a is string =>
-        typeof a === "string" &&
-        a.startsWith("https://api.chess.com/pub/player/" + name + "/games/") &&
-        /\/\d{4}\/\d{2}$/.test(a),
-    )
+  const archives = [
+    ...new Set(
+      (listing.archives as unknown[]).filter(
+        (a): a is string =>
+          typeof a === "string" &&
+          a.startsWith(
+            "https://api.chess.com/pub/player/" + name + "/games/",
+          ) &&
+          /\/\d{4}\/(0[1-9]|1[0-2])$/.test(a) &&
+          (!before || a.slice(-7) < before),
+      ),
+    ),
+  ]
     .sort()
-    .reverse()
-    .slice(0, 3);
+    .reverse();
   const games: GameInput[] = [];
   let skipped = 0,
     duplicates = 0;
@@ -52,8 +65,8 @@ export async function importGames(username: string) {
     reasons[reason] = (reasons[reason] ?? 0) + 1;
   };
   let monthsRead = 0;
-  for (const archive of archives) {
-    if (games.length >= 20) break;
+  for (const archive of archives.slice(0, MONTHS_PER_REQUEST)) {
+    if (games.length >= limit) break;
     const month = await get(archive);
     monthsRead++;
     if (!Array.isArray(month.games))
@@ -63,13 +76,21 @@ export async function importGames(username: string) {
         (b.end_time ?? 0) - (a.end_time ?? 0),
     );
     for (const g of recent) {
-      if (games.length >= 20) break;
-      if (g.rules !== "chess" || g.time_class !== "rapid" || g.rated !== true) {
-        skip("Outside standard rated rapid");
+      if (games.length >= limit) break;
+      if (g.rules !== "chess") {
+        skip("Outside standard chess");
         continue;
       }
       if (typeof g.pgn !== "string") {
         skip("Missing PGN");
+        continue;
+      }
+      if (
+        typeof g.end_time !== "number" ||
+        !Number.isFinite(g.end_time) ||
+        g.end_time < 0
+      ) {
+        skip("Missing finish time");
         continue;
       }
       if (seen.has(g.pgn)) {
@@ -78,7 +99,7 @@ export async function importGames(username: string) {
       }
       try {
         const { headers } = parseGame(g.pgn);
-        if (!headers.Result || headers.Result === "*") {
+        if (!["1-0", "0-1", "1/2-1/2"].includes(headers.Result)) {
           skip("Game is not marked complete");
           continue;
         }
@@ -92,6 +113,11 @@ export async function importGames(username: string) {
         games.push({
           ...fromPgn(g.pgn, name),
           player: black === name ? "b" : "w",
+          ...(typeof g.end_time === "number" &&
+          Number.isFinite(g.end_time) &&
+          g.end_time >= 0
+            ? { endedAt: g.end_time }
+            : {}),
           source:
             typeof g.url === "string" ? g.url : "Chess.com public archive",
         });
@@ -106,7 +132,11 @@ export async function importGames(username: string) {
     duplicates,
     reasons,
     monthsRead,
-    notice:
-      "Up to 20 completed standard rated rapid games from the three newest available archive months. Chess.com may cache public data.",
+    nextBefore:
+      games.length < limit && monthsRead < archives.length
+        ? archives[monthsRead - 1].slice(-7)
+        : null,
+    requestedLimit: limit,
+    notice: `Most recent ${limit} eligible completed standard games across time controls and rated or unrated play. Continue with nextBefore when supplied. Chess.com may cache public data.`,
   };
 }

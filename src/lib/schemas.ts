@@ -1,6 +1,7 @@
 import { z } from "zod";
 export const gameSchema = z
   .object({
+    endedAt: z.number().finite().nonnegative().optional(),
     id: z.string().max(100),
     pgn: z.string().min(10).max(50000),
     player: z.enum(["w", "b"]),

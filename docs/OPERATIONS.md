@@ -38,7 +38,7 @@ Use the authenticated Vercel connector or an authenticated Vercel CLI in the use
 
 After deployment: load `/`, request `/api/health`, analyze one constructed sample through `/api/analyze`, and grade its preferred move through `/api/grade`. A health manifest alone does not prove the native executable can run. Inspect build/runtime logs if execution fails.
 
-The repeatable smoke command is `node scripts/smoke.mjs https://your-deployment.vercel.app`. It records statuses, synthetic-game counts, grading verdict, and scoped import counts in `docs/research/deployment-smoke.json`; it does not save real player PGNs. It also makes one public archive request sequence for the test account hikaru, which may legitimately return no games under the rapid-only filter.
+The repeatable smoke command is `node scripts/smoke.mjs https://your-deployment.vercel.app`. It records statuses, synthetic-game counts, grading verdict, and scoped import counts in `docs/research/deployment-smoke.json`; it does not save real player PGNs. It also makes one bounded public archive request sequence for the test account hikaru. The current import defaults to 50 completed standard games across time controls; follow nextBefore when returned to continue older history. Historical validation records may describe the earlier rapid-only selection.
 
 ## Persistence and privacy
 

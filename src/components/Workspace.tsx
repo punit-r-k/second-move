@@ -13,6 +13,11 @@ import { EMPTY, load, save, type Workspace as State } from "@/lib/storage";
 import { report, phaseReport } from "@/lib/report";
 import { Queue } from "@/lib/structures";
 import { SAMPLE_PGNS } from "@/lib/samples";
+import {
+  DEFAULT_GAME_LIMIT,
+  MAX_GAME_LIMIT,
+  reconcileTasks,
+} from "@/lib/game-window";
 const Board = dynamic(() => import("./Board"), {
   ssr: false,
   loading: () => <div className="board-placeholder">Loading board…</div>,
@@ -39,6 +44,7 @@ export default function Workspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [username, setUsername] = useState("");
+  const [limitDraft, setLimitDraft] = useState(String(DEFAULT_GAME_LIMIT));
   const [fallback, setFallback] = useState<"w" | "b">("w");
   const [importing, setImporting] = useState(false);
   const [working, setWorking] = useState(false);
@@ -68,6 +74,7 @@ export default function Workspace() {
           current.current = saved;
           setState(saved);
           setUsername(saved.username);
+          setLimitDraft(String(saved.gameLimit));
           setSelectedId(saved.selection ?? "");
           setReady(true);
         }
@@ -86,7 +93,10 @@ export default function Workspace() {
     setWorking(true);
     try {
       const queue = new Queue<string>();
-      for (const task of current.current.tasks)
+      for (const task of current.current.tasks.slice(
+        0,
+        current.current.gameLimit,
+      ))
         if (task.status === "pending") queue.enqueue(task.input.id);
       while (queue.size) {
         const id = queue.dequeue()!;
@@ -133,14 +143,20 @@ export default function Workspace() {
   useEffect(() => {
     if (
       ready &&
-      state.tasks.some((t) => t.status === "pending") &&
+      state.tasks
+        .slice(0, state.gameLimit)
+        .some((t) => t.status === "pending") &&
       !runner.current
     )
       void run();
   });
+  const activeTasks = useMemo(
+    () => state.tasks.slice(0, state.gameLimit),
+    [state.tasks, state.gameLimit],
+  );
   const analyses = useMemo(
-    () => state.tasks.flatMap((t) => (t.result ? [t.result] : [])),
-    [state.tasks],
+    () => activeTasks.flatMap((t) => (t.result ? [t.result] : [])),
+    [activeTasks],
   );
   const groups = useMemo(() => report(analyses), [analyses]);
   const phases = useMemo(() => phaseReport(analyses), [analyses]);
@@ -153,7 +169,11 @@ export default function Workspace() {
   const selectedGame = analyses.find(
     (a) => a.game.id === selected?.gameId,
   )?.game;
-  const practice = state.practice;
+  const practice = state.practice?.ids.every((id) =>
+    findings.some((f) => f.id === id),
+  )
+    ? state.practice
+    : undefined;
   const practiceFinding = practice
     ? findings.find((f) => f.id === practice.ids[practice.index])
     : undefined;
@@ -201,32 +221,28 @@ export default function Workspace() {
           current.current.username +
           ". Clear it before switching players.",
       );
-    const existing = current.current.tasks;
-    const unique = games.filter(
-      (g, i) =>
-        !existing.some(
-          (t) => t.input.pgn === g.pgn && t.input.player === g.player,
-        ) &&
-        games.findIndex(
-          (other) => other.pgn === g.pgn && other.player === g.player,
-        ) === i,
+    const tasks = reconcileTasks(
+      current.current.tasks,
+      games,
+      current.current.gameLimit,
     );
-    const room = Math.max(0, 20 - existing.length);
-    const accepted = unique
-      .slice(0, room)
-      .map((input) => ({ ...input, id: crypto.randomUUID() }));
+    const retained = new Set(
+      tasks.flatMap((t) => t.result?.findings.map((f) => f.id) ?? []),
+    );
     update((s) => ({
       ...s,
       username: name,
-      tasks: [
-        ...s.tasks,
-        ...accepted.map((input) => ({ input, status: "pending" as const })),
-      ],
+      tasks,
+      attempts: s.attempts.filter((a) => retained.has(a.findingId)),
+      practice: undefined,
+      selection: undefined,
     }));
+    setSelectedId("");
+    setStep(0);
+    setReview("played");
+    setFeedback("");
     setNotice(
-      accepted.length
-        ? `${accepted.length} games queued. Keep this tab open while analysis runs.`
-        : "No new games added. This workspace holds up to 20 games.",
+      `${tasks.length} recent games selected; ${tasks.filter((t) => t.status === "done").length} saved analyses reused. Keep this tab open while analysis runs.`,
     );
     setTab("analysis");
   }
@@ -237,12 +253,48 @@ export default function Workspace() {
     try {
       if (!/^[a-zA-Z0-9_-]{1,25}$/.test(username.trim()))
         throw new Error("Enter a valid Chess.com username.");
-      const data = await post("/api/import", { username: username.trim() });
-      enqueue(data.games, username.trim());
+      if (
+        current.current.username &&
+        current.current.username.toLowerCase() !== username.trim().toLowerCase()
+      )
+        throw new Error(
+          `This workspace belongs to ${current.current.username}. Clear it before switching players.`,
+        );
+      const limit = current.current.gameLimit;
+      const games: GameInput[] = [];
+      const seen = new Set<string>();
+      let before: string | undefined;
+      let monthsRead = 0,
+        skipped = 0;
+      do {
+        const data = await post("/api/import", {
+          username: username.trim(),
+          limit: limit - games.length,
+          ...(before ? { before } : {}),
+        });
+        for (const game of data.games as GameInput[]) {
+          const key = JSON.stringify([game.pgn, game.player]);
+          if (!seen.has(key)) {
+            seen.add(key);
+            games.push(game);
+          }
+        }
+        monthsRead += data.monthsRead;
+        skipped += data.skipped;
+        if (data.nextBefore && before && data.nextBefore >= before)
+          throw new Error(
+            "The archive cursor did not advance. Try loading again.",
+          );
+        before = data.nextBefore ?? undefined;
+        setNotice(
+          `${games.length} of ${limit} recent games found across ${monthsRead} archive months${before && games.length < limit ? "; checking older archives…" : "."}`,
+        );
+      } while (before && games.length < limit);
+      enqueue(games, username.trim());
       setNotice(
-        data.games.length
-          ? `${data.games.length} games found; ${data.skipped} skipped across ${data.monthsRead} archive months. Keep this tab open for analysis.`
-          : "No eligible games were found. Try a PGN upload.",
+        games.length
+          ? `Using the latest ${games.length} of up to ${limit} eligible games; ${skipped} skipped across ${monthsRead} archive months. Saved analyses are reused.`
+          : "No eligible completed standard games were found. Try a PGN upload.",
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");
@@ -371,9 +423,9 @@ export default function Workspace() {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const done = state.tasks.filter((t) => t.status === "done").length;
-  const failed = state.tasks.filter((t) => t.status === "failed");
-  const activeTask = state.tasks.find((t) => t.status === "running");
+  const done = activeTasks.filter((t) => t.status === "done").length;
+  const failed = activeTasks.filter((t) => t.status === "failed");
+  const activeTask = activeTasks.find((t) => t.status === "running");
   return (
     <main>
       <header className="topbar">
@@ -420,11 +472,37 @@ export default function Workspace() {
               </h1>
               <p>
                 {state.username
-                  ? `${state.username} · ${done} of ${state.tasks.length} games analyzed`
+                  ? `${state.username} · ${done} of ${activeTasks.length} games analyzed`
                   : "Review your own decisions. Practice where you went wrong."}
               </p>
             </div>
             <div className="intro-actions">
+              <div className="game-window-control">
+                <label htmlFor="game-limit">Recent games</label>
+                <input
+                  id="game-limit"
+                  type="number"
+                  min={1}
+                  max={MAX_GAME_LIMIT}
+                  step={1}
+                  value={limitDraft}
+                  disabled={working || importing}
+                  onChange={(e) => {
+                    setLimitDraft(e.target.value);
+                    const limit = Number(e.target.value);
+                    if (
+                      Number.isInteger(limit) &&
+                      limit >= 1 &&
+                      limit <= MAX_GAME_LIMIT
+                    )
+                      update((s) => ({ ...s, gameLimit: limit }));
+                  }}
+                  onBlur={() =>
+                    setLimitDraft(String(current.current.gameLimit))
+                  }
+                  aria-describedby="game-window-help"
+                />
+              </div>
               {state.tasks.length > 0 && (
                 <button onClick={exportData}>Export backup</button>
               )}
@@ -439,6 +517,11 @@ export default function Workspace() {
               )}
             </div>
           </div>
+          <p id="game-window-help" className="small game-window-help">
+            Report uses the most recent {state.gameLimit} imported games. Change
+            the count (1–{MAX_GAME_LIMIT}), then load public games to refresh or
+            add older games.
+          </p>
           {error && (
             <div className="message error" role="alert">
               {error}
@@ -457,7 +540,7 @@ export default function Workspace() {
               <div>
                 <strong>
                   Checking game {done + failed.length + 1} of{" "}
-                  {state.tasks.length}
+                  {activeTasks.length}
                 </strong>
                 <span>
                   {activeTask
@@ -465,7 +548,7 @@ export default function Workspace() {
                     : "Preparing the engine…"}
                 </span>
               </div>
-              <progress value={done + failed.length} max={state.tasks.length} />
+              <progress value={done + failed.length} max={activeTasks.length} />
               <p>
                 Close the tab to pause after the current request. Unfinished
                 games resume when you return.
@@ -507,8 +590,10 @@ export default function Workspace() {
               <div className="import-panel">
                 <h2>Use your public Chess.com games</h2>
                 <p>
-                  No password is needed. We read completed standard rated rapid
-                  games from the public archive.
+                  No password is needed. We read your latest completed standard
+                  games across time controls, including rated and unrated play.
+                  Older archives are checked until your selected count is
+                  reached or no eligible games remain.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -525,6 +610,7 @@ export default function Workspace() {
                       placeholder="Your username"
                       autoComplete="off"
                       maxLength={25}
+                      disabled={importing || working}
                     />
                     <button className="primary" disabled={importing || working}>
                       {importing ? "Loading…" : "Load public games"}
@@ -558,8 +644,11 @@ export default function Workspace() {
                     }}
                   />
                   <p className="small">
-                    Up to 20 completed games, 240 half-moves per game, and a 1
-                    MB upload.
+                    Upload up to {MAX_GAME_LIMIT} completed games; the latest{" "}
+                    {state.gameLimit} in the file are selected by date. Maximum
+                    240 half-moves per game and a 1 MB file. Loading games
+                    replaces the current report window and reuses matching saved
+                    analysis.
                   </p>
                 </div>
               </div>
@@ -602,6 +691,7 @@ export default function Workspace() {
                           className="danger-button"
                           onClick={() => {
                             update(() => ({ ...EMPTY }));
+                            setLimitDraft(String(DEFAULT_GAME_LIMIT));
                             setUsername("");
                             setSelectedId("");
                             setClearOpen(false);

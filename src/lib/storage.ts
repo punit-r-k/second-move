@@ -1,4 +1,10 @@
 import type { Analysis, Attempt, GameInput } from "./types";
+import {
+  DEFAULT_GAME_LIMIT,
+  MAX_GAME_LIMIT,
+  normalizeGameLimit,
+  recentItems,
+} from "./game-window";
 export interface Task {
   input: GameInput;
   status: "pending" | "running" | "done" | "failed";
@@ -8,6 +14,7 @@ export interface Task {
 export interface Workspace {
   version: 1;
   username: string;
+  gameLimit: number;
   tasks: Task[];
   attempts: Attempt[];
   selection?: string;
@@ -16,6 +23,7 @@ export interface Workspace {
 export const EMPTY: Workspace = {
   version: 1,
   username: "",
+  gameLimit: DEFAULT_GAME_LIMIT,
   tasks: [],
   attempts: [],
 };
@@ -43,8 +51,9 @@ export async function load(): Promise<Workspace> {
       db.close();
       resolve({
         ...state,
-        tasks: state.tasks.map((t) =>
-          t.status === "running" ? { ...t, status: "pending" } : t,
+        gameLimit: normalizeGameLimit(state.gameLimit),
+        tasks: recentItems(state.tasks, (t) => t.input, MAX_GAME_LIMIT).map(
+          (t) => (t.status === "running" ? { ...t, status: "pending" } : t),
         ),
       });
     };

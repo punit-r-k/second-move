@@ -1,5 +1,6 @@
 import { Chess, DEFAULT_POSITION, type Move, type Square } from "chess.js";
 import type { Color, GameInput, Phase } from "./types";
+import { MAX_GAME_LIMIT } from "./game-window";
 export const uci = (m: Move) => m.from + m.to + (m.promotion ?? "");
 export function play(board: Chess, move: string) {
   if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))
@@ -35,7 +36,8 @@ export function splitPgn(text: string): string[] {
     .split(/\r?\n\s*\r?\n(?=\[Event\s)/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (games.length > 20) throw new Error("Upload at most 20 games at a time.");
+  if (games.length > MAX_GAME_LIMIT)
+    throw new Error(`Upload at most ${MAX_GAME_LIMIT} games at a time.`);
   return games;
 }
 /** Stable non-secret content ID for browser deduplication; server uses SHA-256 instead. */
@@ -51,6 +53,12 @@ export function fromPgn(
   fallback: Color = "w",
 ): GameInput {
   const { headers } = parseGame(pgn);
+  const endedDate = headers.EndDate ?? headers.UTCDate ?? headers.Date;
+  const endedTime =
+    headers.EndTime ?? headers.UTCTime ?? headers.Time ?? "00:00:00";
+  const endedMs = endedDate
+    ? Date.parse(endedDate.replaceAll(".", "-") + "T" + endedTime + "Z")
+    : NaN;
   const white = headers.White ?? "White",
     black = headers.Black ?? "Black";
   const name = username.trim().toLowerCase();
@@ -61,6 +69,9 @@ export function fromPgn(
         ? "w"
         : fallback;
   return {
+    ...(Number.isFinite(endedMs) && endedMs >= 0
+      ? { endedAt: endedMs / 1000 }
+      : {}),
     id: localId(pgn + "|" + player),
     pgn,
     player,

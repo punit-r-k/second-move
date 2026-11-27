@@ -46,7 +46,9 @@ The [technical paper](docs/BACKEND_PAPER.md) includes formulas, algorithms, comp
 
 ## Scope and limits
 
-Up to 20 games, 240 half-moves per game. Public import selects rated standard rapid games from up to three archive months. Saved data stays in this browser; submitted games go to the app server for analysis. Export a backup before clearing browser data.
+The report defaults to your **50 most recent completed standard games**. Adjust **Recent games** from **1–100**, then load public games to refresh the window. Rated and unrated games across time controls are included; older archives are searched as needed. Lowering the count immediately narrows the report. Matching saved analyses are reused when you refresh.
+
+The limit remains 240 half-moves per game; longer or otherwise unsupported games are skipped and counted. PGN uploads select the most recent games by their recorded dates. Saved data stays in this browser; submitted games go to the app server for analysis. Export a backup before clearing browser data.
 
 Short engine searches and narrow rules can miss mistakes. Positional suggestions describe evidence rather than establish a complete cause. The phase table is not a technique rating. There is no LLM API or custom model training; Stockfish supplies its existing search and NNUE evaluation.
 

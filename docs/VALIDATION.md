@@ -1,5 +1,11 @@
 # Validation record
 
+## Adjustable recent-game window update
+
+The current suite passes **27 algorithm/import/engine tests** and **3 browser tests**. The added checks cover the default 50-game selection, custom counts, descending finish times, rated/unrated fast time controls, continuation beyond three months, unsupported-record skips, exhausted history, invalid bounds, PGN timestamp ordering, the 100-game upload ceiling, and cached analysis reuse.
+
+The browser test starts with one imported game, refreshes at a 50-game limit, and confirms that the matching result is reused (two games require only two total analysis requests). Lowering the count to one immediately removes the older game from report counts; reloading retains that custom setting. The original real-engine practice/persistence workflow and mobile board assertions continue to pass. Production build and TypeScript checks pass. Screenshots were refreshed from the local production build for this update. Earlier validation below describes the initial release and its historical rapid-only import scope.
+
 Date: 2026-11-27. Checks below distinguish executed behavior from unmeasured claims.
 
 ## Local checks

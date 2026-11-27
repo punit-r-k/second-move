@@ -5,10 +5,12 @@ All routes are in `src/app/api`. Requests use JSON. Responses containing user an
 ## POST /api/import
 
 ```json
-{"username":"public_username"}
+{"username":"public_username","limit":50}
 ```
 
-Username: 1–25 ASCII letters, digits, underscores or hyphens. Body cap: 200 bytes. Reads at most three newest available archive months; selects up to 20 eligible games. Returns games, skipped count, duplicate count, skip-reason counts, monthsRead, and a scope notice. The browser shows counts and records imported games; raw reason counts remain available in the response.
+Username: 1–25 ASCII letters, digits, underscores or hyphens. Body cap: 300 bytes. `limit` defaults to 50 and must be an integer from 1–100. Optional `before` is an exclusive `YYYY/MM` archive cursor. A request reads at most three available archive months, newest first, selecting completed standard games across time controls and rated/unrated play by descending `end_time`.
+
+Returns games, skipped count, duplicate count, skip-reason counts, monthsRead, requestedLimit, nextBefore, and a scope notice. If `nextBefore` is non-null and fewer than the requested total have been collected, the browser requests the next page with `before: nextBefore` and `limit` equal to the remaining count. The month cursor avoids offset shifts when a new archive month appears. There is no fixed historical month cutoff. The browser deduplicates page results before selecting its final window. If fewer eligible games exist, the actual count is shown.
 
 ## POST /api/analyze
 
@@ -52,4 +54,4 @@ Returns ready/missing-engine status, pinned engine release, and analysis schema 
 
 One warm function instance allows at most two active engine requests and 30 requests per apparent IP per minute. The rate map has bounded size and expiry. These are local guards, not a global quota. Multiple Vercel instances do not share the counters. The browser deliberately sends one analysis request at a time.
 
-The only intentional persistent application store is IndexedDB database `second-move-v1`, object store `workspace`, key `current`. The saved schema contains version, username, queued tasks/results, attempts, selection, and optional practice state. IndexedDB transactions resolve after commit. Writes are serialized in the browser to prevent older snapshots overwriting newer ones. Clearing the workspace retains the database schema and replaces the record with an empty state.
+The only intentional persistent application store is IndexedDB database `second-move-v1`, object store `workspace`, key `current`. The saved schema contains version, username, gameLimit, queued tasks/results, attempts, selection, and optional practice state. Older records without gameLimit migrate to 50 without losing saved results. Inputs optionally carry endedAt (Unix seconds) for sorting. A refreshed window replaces membership, reuses results for identical PGN/color pairs, and drops attempts for removed findings. The visible report and queue use only the newest gameLimit tasks. IndexedDB transactions resolve after commit. Writes are serialized in the browser to prevent older snapshots overwriting newer ones. Clearing the workspace retains the database schema and replaces the record with an empty state.

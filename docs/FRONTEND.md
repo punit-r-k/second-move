@@ -4,7 +4,7 @@ The main screen is an analysis desk. The board is the anchor. A list of patterns
 
 ## Analysis
 
-The header names the project, the player, and how many imported games have finished. Import and practice remain easy to reach. Empty state offers public-game import, PGN upload, or two clearly labeled constructed samples. Sample games are actually sent through Stockfish; displayed results are never fabricated.
+The header names the project, the player, and how many selected games have finished. A **Recent games** number input defaults to 50, accepts 1–100, and remembers the selection. Lowering it immediately narrows the report; loading public games refreshes the latest window or retrieves missing older games. Import and practice remain easy to reach. Empty state offers public-game import, PGN upload, or two clearly labeled constructed samples. Sample games are actually sent through Stockfish; displayed results are never fabricated.
 
 Pattern rows show a plain-language name, separate-game count, example count, and whether the pattern has repeated. Selecting an example resets the board to before the mistake. Two controls switch between the player's move and the engine alternative. First, Back, Next, Last, and move buttons step through each continuation. The side panel shows the two moves, the supported explanation, the evaluation loss, and expandable verification details.
 
@@ -12,7 +12,7 @@ The phase table appears below the board. It shows decision counts, finite compar
 
 ## Import
 
-Users enter a public Chess.com username or choose a PGN file. A color selector handles PGNs where the entered name does not match either player. The interface explains the 20-game, 240-half-move, and 1 MB limits. It also explains that saved data stays in this browser while submitted games go to the app server for engine analysis.
+Users enter a public Chess.com username or choose a PGN file. A color selector handles PGNs where the entered name does not match either player. Public import searches the latest completed standard games across time controls, continuing into older archives as needed. It shows the number found while paging. The interface explains the adjustable 1–100 game window, 240-half-move, and 1 MB limits. It also explains that saved data stays in this browser while submitted games go to the app server for engine analysis. Refreshing replaces the report window and reuses matching saved analyses.
 
 One workspace belongs to one player. Switching players requires clearing it. Clearing uses an inline confirmation explaining what will be removed and reminding the user to export first. Import is disabled while games run. Errors name the failing game and let the user retry failed games without rerunning completed ones.
 

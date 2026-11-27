@@ -170,6 +170,29 @@ nav .nav-active {
   display: flex;
   gap: 10px;
 }
+.game-window-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.game-window-control label {
+  margin: 0;
+  white-space: nowrap;
+}
+.game-window-control input {
+  width: 80px;
+  font-variant-numeric: tabular-nums;
+}
+.intro-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.game-window-help {
+  margin-top: -12px;
+  margin-bottom: 22px;
+  max-width: none;
+}
 .analysis-layout {
   display: grid;
   grid-template-columns: minmax(190px, 0.8fr) minmax(340px, 1.85fr) minmax(
