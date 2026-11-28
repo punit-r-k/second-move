@@ -9,6 +9,7 @@ Follow these files in order. The working implementation is intentionally small. 
 | [BACKEND_PAPER.md](BACKEND_PAPER.md) | Detailed mathematical and engineering account of the implemented system |
 | [API.md](API.md) | Request shapes, validation, limits, and failure behavior |
 | [FRONTEND.md](FRONTEND.md) | Plain-language screen design and interaction rules |
+| [UX_REDESIGN.md](UX_REDESIGN.md) | Guided workflow, next-action rules, design review, and verification scope |
 | [BUILD_PLAN.md](BUILD_PLAN.md) | Two-day implementation sequence and acceptance checks |
 | [VALIDATION.md](VALIDATION.md) | Checks actually run and limits of the evidence |
 | [OPERATIONS.md](OPERATIONS.md) | Local setup, Vercel hosting, persistence, and troubleshooting |

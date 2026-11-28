@@ -53,6 +53,8 @@ export function fromPgn(
   fallback: Color = "w",
 ): GameInput {
   const { headers } = parseGame(pgn);
+  if (!["1-0", "0-1", "1/2-1/2"].includes(headers.Result))
+    throw new Error("Choose completed games with a valid Result header.");
   const endedDate = headers.EndDate ?? headers.UTCDate ?? headers.Date;
   const endedTime =
     headers.EndTime ?? headers.UTCTime ?? headers.Time ?? "00:00:00";

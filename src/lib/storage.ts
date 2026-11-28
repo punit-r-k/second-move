@@ -15,10 +15,18 @@ export interface Workspace {
   version: 1;
   username: string;
   gameLimit: number;
+  view?: "import" | "analysis" | "practice";
+  mode?: "personal" | "sample";
   tasks: Task[];
   attempts: Attempt[];
   selection?: string;
-  practice?: { ids: string[]; index: number; revealed: boolean };
+  practice?: {
+    ids: string[];
+    index: number;
+    revealed: boolean;
+    outcomes?: Record<string, "accepted" | "revealed">;
+    answers?: Record<string, string>;
+  };
 }
 export const EMPTY: Workspace = {
   version: 1,

@@ -1,5 +1,13 @@
 # Validation record
 
+## Guided interface update
+
+The current version passes **30 algorithm/import/engine tests** and **4 browser workflows**, plus the production Next.js build and TypeScript check. The primary workflow runs real Stockfish analysis and grading: initial setup, sample report, move comparison, pointer move selection, retry feedback, accepted move, saved choice after reload, hint, reveal, completion recap, mobile board, and sample-to-personal transition. An inconclusive grading response is explicitly mocked once to verify that uncertainty gives a next action; it is not treated as an engine-accuracy measurement.
+
+The other browser workflows check corrective username errors and focus, an empty practice step with a setup action, mixed PGN upload with an unsupported variant skipped, a no-pattern report without an empty board, browser Back behavior, malformed requests, adjustable game counts, and reused analysis. The main flow reports no browser page errors and the 390 px mobile layout has no horizontal overflow.
+
+Desktop and mobile setup/report screenshots, accepted practice, and completion screenshots were visually reviewed. Their source is constructed games processed by the engine. No user study, coaching-outcome study, or complete accessibility certification is claimed. The earlier records below describe previous releases.
+
 ## Adjustable recent-game window update
 
 The current suite passes **27 algorithm/import/engine tests** and **3 browser tests**. The added checks cover the default 50-game selection, custom counts, descending finish times, rated/unrated fast time controls, continuation beyond three months, unsupported-record skips, exhausted history, invalid bounds, PGN timestamp ordering, the 100-game upload ceiling, and cached analysis reuse.

@@ -8,10 +8,14 @@ test("analyzes real sample positions, persists results and records a graded atte
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(
+    page.getByRole("heading", { name: "Start with your recent games" }),
+  ).toBeVisible();
+  await expect(page.locator("cg-board")).toHaveCount(0);
+  await expect(
     page.getByRole("spinbutton", { name: "Recent games", exact: true }),
   ).toHaveValue("50");
   await page
-    .getByRole("button", { name: "Try sample games", exact: true })
+    .getByRole("button", { name: "Try two sample games", exact: true })
     .click();
   await expect(
     page.getByText("SamplePlayer · 2 of 2 games analyzed"),
@@ -30,8 +34,13 @@ test("analyzes real sample positions, persists results and records a graded atte
   await expect(
     page.getByText("SamplePlayer · 2 of 2 games analyzed"),
   ).toBeVisible();
+  await page.getByRole("button", { name: /^Better choice/ }).click();
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Black to move", exact: true }),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: "Practice these positions", exact: true })
+    .getByRole("button", { name: "Practice this pattern", exact: true })
     .click();
   const winningMove = (
     await page
@@ -40,22 +49,93 @@ test("analyzes real sample positions, persists results and records a graded atte
       .allTextContents()
   ).find((s) => /^Rx[ab]8\+?$/.test(s));
   expect(winningMove).toBeTruthy();
+  const box = await page.locator("cg-board").boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(
+    box!.x + (box!.width * 7.5) / 8,
+    box!.y + (box!.height * 6.5) / 8,
+  );
+  await page.mouse.click(
+    box!.x + (box!.width * 7.5) / 8,
+    box!.y + (box!.height * 5.5) / 8,
+  );
+  await expect(page.getByLabel("Choose a legal move")).toHaveValue("h2h3");
+  await page
+    .getByRole("button", { name: "Check my move", exact: true })
+    .click();
+  await expect(
+    page.getByText("Try another choice", { exact: true }),
+  ).toBeVisible({ timeout: 20000 });
+  await page.route(
+    "**/api/grade",
+    (route) =>
+      route.fulfill({
+        json: {
+          verdict: "inconclusive",
+          loss: 75,
+          best: "a1a8",
+          line: ["a1a8"],
+        },
+      }),
+    { times: 1 },
+  );
+  await page.getByLabel("Choose a legal move").selectOption({ label: "h4" });
+  await page
+    .getByRole("button", { name: "Check my move", exact: true })
+    .click();
+  await expect(
+    page.getByText("The result is uncertain", { exact: true }),
+  ).toBeVisible();
   await page
     .getByLabel("Choose a legal move")
     .selectOption({ label: winningMove! });
   await page
     .getByRole("button", { name: "Check my move", exact: true })
     .click();
-  await expect(page.getByText("Good choice.", { exact: false })).toBeVisible({
+  await expect(
+    page.getByText("Your move passed both checks", { exact: true }),
+  ).toBeVisible({
     timeout: 20000,
+  });
+  await expect(page.getByText("Progress saved", { exact: true })).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/practice-desktop.png",
+    fullPage: true,
   });
   await page.reload();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Next position", exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Next position", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Get a hint", exact: true }).click();
+  await expect(page.getByText("Look for this", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Show answer and explanation", exact: true })
+    .click();
+  await expect(
+    page.getByText("Answer revealed for review", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Finish practice", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Take this into your next game" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "You found a strong move in 1 and reviewed the answer in 1.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/practice-complete.png",
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Analysis", exact: true }).click();
+  await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
   await expect(page.locator("cg-board piece.knight")).toHaveCount(0);
   await expect(page.locator("cg-board piece")).toHaveCount(9);
@@ -64,6 +144,81 @@ test("analyzes real sample positions, persists results and records a graded atte
     fullPage: true,
   });
   expect(errors).toEqual([]);
+  await page
+    .getByRole("button", { name: "Analyze my own games", exact: true })
+    .click();
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Analyze my games", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/setup-mobile.png",
+    fullPage: true,
+  });
+});
+
+test("shows a next action for setup errors, empty reports, and an empty practice step", async ({
+  page,
+}) => {
+  await page.goto("/?view=practice");
+  await expect(
+    page.getByRole("heading", {
+      name: "Your practice positions come from your report",
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Analyze my games", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Start with your recent games" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/setup-desktop.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Analyze my games", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Enter a valid Chess.com username" }),
+  ).toContainText("Enter a valid Chess.com username");
+  await expect(page.getByLabel("Chess.com username")).toBeFocused();
+  await page.getByText("Upload a PGN instead", { exact: true }).click();
+  const pgn =
+    '[Event "Quiet sample"]\n[White "QuietPlayer"]\n[Black "Opponent"]\n[Result "1/2-1/2"]\n\n1. e4 e5 1/2-1/2';
+  await page.getByLabel("Upload and analyze a PGN file").setInputFiles({
+    name: "quiet.pgn",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      '[Event "Unsupported variant"]\n[Variant "Chess960"]\n[Result "1/2-1/2"]\n\n1. e4 e5 1/2-1/2\n\n' +
+        pgn,
+    ),
+  });
+  await expect(
+    page.getByRole("heading", { name: "No clear pattern found in this set" }),
+  ).toBeVisible({ timeout: 30000 });
+  await expect(
+    page.getByRole("status").filter({ hasText: "Skipped 1 unsupported game" }),
+  ).toBeVisible();
+  await expect(page.locator("cg-board")).toHaveCount(0);
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Analyze my games", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Analyze my games", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Start with your recent games" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", {
+      name: "Your practice positions come from your report",
+    }),
+  ).toBeVisible();
 });
 test("rejects illegal moves, active games, cross-origin requests and protocol injection", async ({
   request,
@@ -122,8 +277,8 @@ test("changes the report window, reuses analysis on refresh, and remembers the c
   });
   await page.goto("/");
   await page
-    .getByRole("navigation", { name: "Workspace" })
-    .getByRole("button", { name: "Import games", exact: true })
+    .getByRole("navigation", { name: "Your improvement steps" })
+    .getByRole("button", { name: "Add games", exact: true })
     .click();
   const count = page.getByRole("spinbutton", {
     name: "Recent games",
@@ -132,7 +287,7 @@ test("changes the report window, reuses analysis on refresh, and remembers the c
   await count.fill("1");
   await page.getByLabel("Chess.com username").fill("SamplePlayer");
   await page
-    .getByRole("button", { name: "Load public games", exact: true })
+    .getByRole("button", { name: "Analyze my games", exact: true })
     .click();
   await expect(
     page.getByText("SamplePlayer · 1 of 1 games analyzed"),
@@ -140,20 +295,22 @@ test("changes the report window, reuses analysis on refresh, and remembers the c
   await expect(page.getByText("Repeated pattern", { exact: true })).toHaveCount(
     0,
   );
+  await page.getByText("Change games or game count", { exact: true }).click();
   await expect(count).toBeEnabled();
   await count.fill("50");
   await page
-    .getByRole("navigation", { name: "Workspace" })
-    .getByRole("button", { name: "Import games", exact: true })
+    .getByRole("navigation", { name: "Your improvement steps" })
+    .getByRole("button", { name: "Add games", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Load public games", exact: true })
+    .getByRole("button", { name: "Analyze my games", exact: true })
     .click();
   await expect(
     page.getByText("SamplePlayer · 2 of 2 games analyzed"),
   ).toBeVisible({ timeout: 30000 });
   expect(limits).toEqual([1, 50]);
   expect(analysisRequests).toBe(2);
+  await page.getByText("Change games or game count", { exact: true }).click();
   await expect(count).toBeEnabled();
   await count.fill("1");
   await expect(
@@ -181,6 +338,7 @@ test("changes the report window, reuses analysis on refresh, and remembers the c
     )
     .toBe(1);
   await page.reload();
+  await page.getByText("Change games or game count", { exact: true }).click();
   await expect(count).toHaveValue("1");
   await expect(
     page.getByText("SamplePlayer · 1 of 1 games analyzed"),

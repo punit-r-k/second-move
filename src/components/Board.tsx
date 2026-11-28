@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useId } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import type { Key } from "@lichess-org/chessground/types";
@@ -21,6 +21,23 @@ export default function Board({
   const element = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const callback = useRef(onMove);
+  const descriptionId = useId();
+  const descriptionBoard = new Chess(fen);
+  const pieceNames = {
+    p: "pawn",
+    n: "knight",
+    b: "bishop",
+    r: "rook",
+    q: "queen",
+    k: "king",
+  };
+  const describe = (color: "w" | "b") =>
+    descriptionBoard
+      .board()
+      .flat()
+      .filter((p) => p?.color === color)
+      .map((p) => `${pieceNames[p!.type]} on ${p!.square}`)
+      .join(", ");
   callback.current = onMove;
   useEffect(() => {
     if (!element.current) return;
@@ -85,7 +102,12 @@ export default function Board({
         className="cg-wrap"
         aria-label={`Chessboard, ${orientation === "w" ? "White" : "Black"} at bottom`}
         role="img"
+        aria-describedby={descriptionId}
       />
+      <p id={descriptionId} className="sr-only">
+        {descriptionBoard.turn() === "w" ? "White" : "Black"} to move. White:{" "}
+        {describe("w")}. Black: {describe("b")}.
+      </p>
     </div>
   );
 }

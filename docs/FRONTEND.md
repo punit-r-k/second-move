@@ -1,14 +1,14 @@
 # Frontend design
 
-The main screen is an analysis desk. The board is the anchor. A list of patterns sits beside it, and a panel explains the selected decision. There is no course catalog, chatbot, or marketing landing page.
+The workflow is **Add games → Review → Practice**. New visitors start with a username form; returning players restore their saved stage. The board appears when there is a real decision to review. There is no course catalog or chatbot. [UX_REDESIGN.md](UX_REDESIGN.md) records the design and next-action rules.
 
 ## Analysis
 
 The header names the project, the player, and how many selected games have finished. A **Recent games** number input defaults to 50, accepts 1–100, and remembers the selection. Lowering it immediately narrows the report; loading public games refreshes the latest window or retrieves missing older games. Import and practice remain easy to reach. Empty state offers public-game import, PGN upload, or two clearly labeled constructed samples. Sample games are actually sent through Stockfish; displayed results are never fabricated.
 
-Pattern rows show a plain-language name, separate-game count, example count, and whether the pattern has repeated. Selecting an example resets the board to before the mistake. Two controls switch between the player's move and the engine alternative. First, Back, Next, Last, and move buttons step through each continuation. The side panel shows the two moves, the supported explanation, the evaluation loss, and expandable verification details.
+The report recommends one supported focus and a next-game reminder. Pattern rows identify positions by opponent, move, date, and color; choosing one focuses and scrolls to the board. Your move and Better choice display actual moves. Reset, Previous, Next move, and individual move buttons follow a continuation. The turn label follows the displayed position. Piece, reply, and square explanations come from legal saved evidence. Engine gaps and depths are disclosed separately.
 
-The phase table appears below the board. It shows decision counts, finite comparisons, mean quick-search loss, and losses of at least 1.00 display units. Coverage explains omitted comparisons and phase rules. It does not call these 'technique ratings.'
+The phase overview shows decisions checked, review positions, and View an example actions. Finite comparisons, mean quick-search gaps, and large-gap counts remain under What these checks cover. These are not technique ratings.
 
 ## Import
 
@@ -18,9 +18,11 @@ One workspace belongs to one player. Switching players requires clearing it. Cle
 
 ## Practice
 
-The player sees the position before their original move and chooses a legal move. Dragging, clicking a piece and destination, and an ordinary legal-move selector are supported. A promotion asks which piece to use. The selector gives keyboard users a complete path without dragging.
+Analyze my games starts import and analysis in sequence. A public import with no eligible games keeps the existing report and suggests a PGN. Mixed PGN uploads skip unsupported or unfinished records with a count and reason; supported records still proceed. Sample mode offers Analyze my own games without requiring the user to discover data-management controls. Personal saved data retains export and clear confirmation.
 
-Feedback distinguishes accepted, retry, and inconclusive results. Hint and reveal are explicit actions. Revealing is not recorded as success. Accepted/revealed state and the practice index survive refresh. Up to five supported examples form a set. There are no streaks, mastery claims, or automatic difficulty estimates.
+Pointer input and the legal-move selector both preview a choice. Check my move submits it; Choose a different move resets it. Promotions present focused piece-choice buttons. A hint helps without revealing the answer. Show answer and explanation is explicit. The board has a screen-reader description of pieces, squares, and whose turn it is.
+
+Feedback gives a next action for retry and uncertainty. Accepted and revealed positions show the original move, engine alternative, explanation, and a next-game reminder. Next position becomes Finish practice at the end. Completion distinguishes accepted from revealed answers and offers review, another set, updated games, and an external play link. Outcomes and accepted moves survive refresh. Saving/saved/unavailable labels follow actual browser-storage operations. No outcome is called mastery or rating gain.
 
 ## Appearance and interaction
 
@@ -28,4 +30,4 @@ The original token plan uses Segoe UI, a pale lavender page, white panels, dark 
 
 Desktop places patterns, board, and evidence in three columns. At medium widths the evidence moves below the board. On phones the board and evidence come first, followed by the pattern list. Tables can scroll within their container. Buttons have visible focus, labels use sentence case, and animation respects reduced-motion preferences. Status and errors use live-region roles. Actual screenshots and browser checks are recorded in VALIDATION.md.
 
-The board itself is visual; its legal-move selector is the accessible input alternative. This is not a full screen-reader chess-position narration system, and the project does not claim a complete accessibility certification.
+Stages are reflected in the URL and browser history. A skip link, semantic controls, position descriptions, keyboard move entry, visible focus, live status, and reduced motion support interaction. This is not a complete accessibility certification or an empirical usability study.

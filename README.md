@@ -12,6 +12,14 @@ Import completed public Chess.com games or upload a PGN. Stockfish screens your 
 
 The current patterns are unanswered captures, missed captures, and a narrow quiet-rook opportunity. Other stable costly decisions remain available for review. Phase statistics show where evaluation losses appeared, with coverage and limits explained.
 
+## Use the tool
+
+1. **Add games:** choose the recent-game window and start analysis.
+2. **Review:** begin with the recommended pattern, compare the moves, and read what to notice.
+3. **Practice:** choose and check a move, then take a reminder into your next game.
+
+Progress is saved, and each stage names the next action. See the [interface design](docs/UX_REDESIGN.md).
+
 ## Run locally
 
 Requires Node.js 22+ on x64 Windows/Linux or supported macOS.
@@ -22,7 +30,7 @@ npm run setup:engine
 npm run dev
 ```
 
-Open http://localhost:3000 and import games, or choose **Try sample games**. Samples are constructed and analyzed by the real engine.
+Open http://localhost:3000. Enter your username and choose **Analyze my games**, or choose **Try two sample games**. Samples are constructed and analyzed by the real engine.
 
 ```sh
 npm test

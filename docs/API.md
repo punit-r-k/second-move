@@ -1,5 +1,7 @@
 # API and stored data
 
+The guided interface extends the existing browser record with optional view and mode fields, plus practice outcomes and accepted move answers. These restore the workflow stage, distinguish sample data, and preserve completed practice choices. Analysis version 1, engine parameters, and grading thresholds are unchanged. Saving status follows actual serialized IndexedDB commits.
+
 All routes are in `src/app/api`. Requests use JSON. Responses containing user analysis have `Cache-Control: no-store`. Validation errors return `{ "error": "message" }` with HTTP 400; a mismatched Origin gives 403, an oversized body 413, a non-JSON content type 415, and warm-instance load guards 429 with Retry-After. Operational engine errors currently use a readable error response with 400 as well; they are retryable through the interface.
 
 ## POST /api/import
