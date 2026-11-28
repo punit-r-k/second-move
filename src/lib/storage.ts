@@ -1,4 +1,5 @@
 import type { Analysis, Attempt, GameInput } from "./types";
+import { normalizeStyle, type StyleFilter } from "./game-style";
 import {
   DEFAULT_GAME_LIMIT,
   MAX_GAME_LIMIT,
@@ -15,6 +16,8 @@ export interface Workspace {
   version: 1;
   username: string;
   gameLimit: number;
+  gameStyle?: StyleFilter;
+  importedStyle?: StyleFilter;
   view?: "import" | "analysis" | "practice";
   mode?: "personal" | "sample";
   tasks: Task[];
@@ -32,6 +35,7 @@ export const EMPTY: Workspace = {
   version: 1,
   username: "",
   gameLimit: DEFAULT_GAME_LIMIT,
+  gameStyle: "all",
   tasks: [],
   attempts: [],
 };
@@ -60,6 +64,7 @@ export async function load(): Promise<Workspace> {
       resolve({
         ...state,
         gameLimit: normalizeGameLimit(state.gameLimit),
+        gameStyle: normalizeStyle(state.gameStyle),
         tasks: recentItems(state.tasks, (t) => t.input, MAX_GAME_LIMIT).map(
           (t) => (t.status === "running" ? { ...t, status: "pending" } : t),
         ),

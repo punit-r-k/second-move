@@ -1,10 +1,13 @@
 "use client";
 import { useRef } from "react";
-import { GameCount } from "./Journey";
+import { GameCount, StyleControl } from "./Journey";
+import type { StyleFilter } from "@/lib/game-style";
 interface Props {
   username: string;
   onUsername: (name: string) => void;
   limitDraft: string;
+  gameStyle: StyleFilter;
+  onStyle: (style: StyleFilter) => void;
   onLimit: (value: string) => void;
   onLimitBlur: () => void;
   fallback: "w" | "b";
@@ -29,10 +32,7 @@ export default function GameSetup(p: Props) {
         <div className="setup-heading">
           <span className="section-label">Your starting point</span>
           <h2>Which games should we look at?</h2>
-          <p>
-            Enter your public Chess.com username. Analysis starts as soon as
-            your games are found.
-          </p>
+          <p>Enter your public username. No password needed.</p>
         </div>
         <form
           onSubmit={(e) => {
@@ -62,12 +62,19 @@ export default function GameSetup(p: Props) {
           <p id="username-help" className="field-help">
             Your profile name, not your email. No password needed.
           </p>
-          <GameCount
-            value={p.limitDraft}
-            disabled={p.busy}
-            onChange={p.onLimit}
-            onBlur={p.onLimitBlur}
-          />
+          <div className="setup-options">
+            <StyleControl
+              value={p.gameStyle}
+              onChange={p.onStyle}
+              disabled={p.busy}
+            />
+            <GameCount
+              value={p.limitDraft}
+              disabled={p.busy}
+              onChange={p.onLimit}
+              onBlur={p.onLimitBlur}
+            />
+          </div>
           {p.error && (
             <p className="field-error" role="alert">
               {p.error}{" "}
@@ -179,33 +186,23 @@ export default function GameSetup(p: Props) {
         <ol className="learning-path">
           <li>
             <strong>Find what keeps happening</strong>
-            <p>
-              We check your decisions and group supported patterns across
-              separate games.
-            </p>
+            <p>Find supported patterns across your games.</p>
           </li>
           <li>
             <strong>See the better choice</strong>
-            <p>
-              Revisit the moment before your move. Compare your continuation
-              with the engine’s alternative.
-            </p>
+            <p>Compare your move with the engine’s alternative.</p>
           </li>
           <li>
             <strong>Try it yourself</strong>
             <p>
-              Play a move in that position, check it, and take one useful
-              reminder into your next game.
+              Try the position, check your move, and keep a useful reminder.
             </p>
           </li>
         </ol>
         {!p.hasGames && (
           <div className="sample-invitation">
             <strong>Want to see how it works first?</strong>
-            <p>
-              Try 2 constructed games. The engine runs real checks, and you can
-              switch to your own games afterward.
-            </p>
+            <p>Try 2 constructed games with real engine checks.</p>
             <button onClick={p.onSample} disabled={p.busy}>
               Try two sample games
             </button>

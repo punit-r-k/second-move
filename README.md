@@ -14,11 +14,11 @@ The current patterns are unanswered captures, missed captures, and a narrow quie
 
 ## Use the tool
 
-1. **Add games:** choose the recent-game window and start analysis.
+1. **Add games:** choose a game style and recent-game count, then start analysis.
 2. **Review:** begin with the recommended pattern, compare the moves, and read what to notice.
-3. **Practice:** choose and check a move, then take a reminder into your next game.
+3. **Practice:** drag a piece and check the move, then take a reminder into your next game.
 
-Progress is saved, and each stage names the next action. See the [interface design](docs/UX_REDESIGN.md).
+Progress is saved, and each stage names the next action. The board adapts to screen height; extra statistics and help expand when needed. See the [screen layout](docs/SCREEN_LAYOUT.md) and [interface design](docs/UX_REDESIGN.md).
 
 ## Run locally
 
@@ -54,7 +54,7 @@ The [technical paper](docs/BACKEND_PAPER.md) includes formulas, algorithms, comp
 
 ## Scope and limits
 
-The report defaults to your **50 most recent completed standard games**. Adjust **Recent games** from **1–100**, then load public games to refresh the window. Rated and unrated games across time controls are included; older archives are searched as needed. Lowering the count immediately narrows the report. Matching saved analyses are reused when you refresh.
+The report defaults to your **50 most recent completed standard games**. Choose **All styles, Rapid, Blitz, Bullet, or Other** and adjust **Recent games** from **1–100**. Public imports search older archives until they fill that style's window or reach the end of history. Filtering a saved report only uses games already loaded; use Add games to refresh the latest window for that style. Other includes daily games and unknown clocks. Matching saved analyses are reused.
 
 The limit remains 240 half-moves per game; longer or otherwise unsupported games are skipped and counted. PGN uploads select the most recent games by their recorded dates. Saved data stays in this browser; submitted games go to the app server for analysis. Export a backup before clearing browser data.
 

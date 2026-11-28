@@ -1,6 +1,12 @@
 import { fromPgn, parseGame } from "./chess";
 import type { GameInput } from "./types";
 import { DEFAULT_GAME_LIMIT, MAX_GAME_LIMIT } from "./game-window";
+import {
+  gameStyle,
+  providerStyle,
+  STYLE_LABELS,
+  type StyleFilter,
+} from "./game-style";
 const MONTHS_PER_REQUEST = 3;
 async function get(url: string) {
   const response = await fetch(url, {
@@ -31,6 +37,7 @@ export async function importGames(
   username: string,
   limit = DEFAULT_GAME_LIMIT,
   before?: string,
+  style: StyleFilter = "all",
 ) {
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_GAME_LIMIT)
     throw new Error(`Choose between 1 and ${MAX_GAME_LIMIT} games.`);
@@ -81,6 +88,14 @@ export async function importGames(
         skip("Outside standard chess");
         continue;
       }
+      if (
+        style !== "all" &&
+        typeof g.time_class === "string" &&
+        providerStyle(g.time_class) !== style
+      ) {
+        skip("Different game style");
+        continue;
+      }
       if (typeof g.pgn !== "string") {
         skip("Missing PGN");
         continue;
@@ -109,9 +124,14 @@ export async function importGames(
           skip("Player did not match");
           continue;
         }
-        seen.add(g.pgn);
-        games.push({
+        const input: GameInput = {
           ...fromPgn(g.pgn, name),
+          ...(typeof g.time_class === "string"
+            ? { timeClass: g.time_class.slice(0, 30) }
+            : {}),
+          ...(typeof g.time_control === "string"
+            ? { timeControl: g.time_control.slice(0, 100) }
+            : {}),
           player: black === name ? "b" : "w",
           ...(typeof g.end_time === "number" &&
           Number.isFinite(g.end_time) &&
@@ -120,7 +140,13 @@ export async function importGames(
             : {}),
           source:
             typeof g.url === "string" ? g.url : "Chess.com public archive",
-        });
+        };
+        if (style !== "all" && gameStyle(input) !== style) {
+          skip("Different game style");
+          continue;
+        }
+        seen.add(g.pgn);
+        games.push(input);
       } catch (error) {
         skip(error instanceof Error ? error.message : "Invalid game");
       }
@@ -137,6 +163,7 @@ export async function importGames(
         ? archives[monthsRead - 1].slice(-7)
         : null,
     requestedLimit: limit,
-    notice: `Most recent ${limit} eligible completed standard games across time controls and rated or unrated play. Continue with nextBefore when supplied. Chess.com may cache public data.`,
+    style,
+    notice: `Most recent ${limit} eligible completed standard games: ${STYLE_LABELS[style]}. Continue with nextBefore when supplied. Chess.com may cache public data.`,
   };
 }

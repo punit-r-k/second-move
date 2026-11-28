@@ -23,7 +23,14 @@ import {
   type Stage,
   type SaveStatus,
 } from "@/lib/learning";
-import { Journey, GameCount, EmptyState } from "./Journey";
+import { Journey, GameCount, EmptyState, StyleControl } from "./Journey";
+import {
+  matchesStyle,
+  normalizeStyle,
+  STYLE_LABELS,
+  styleLabel,
+  type StyleFilter,
+} from "@/lib/game-style";
 import GameSetup from "./GameSetup";
 import AnalysisDesk, { PhaseOverview } from "./AnalysisDesk";
 import PracticeView from "./PracticeView";
@@ -96,6 +103,19 @@ export default function Workspace() {
     const limit = Number(value);
     if (Number.isInteger(limit) && limit >= 1 && limit <= MAX_GAME_LIMIT)
       update((s) => ({ ...s, gameLimit: limit }));
+  }
+  function changeStyle(style: StyleFilter) {
+    update((s) => ({
+      ...s,
+      gameStyle: style,
+      practice: undefined,
+      selection: undefined,
+    }));
+    setSelectedId("");
+    setMove("");
+    setFeedback("");
+    setNotice("");
+    setStep(0);
   }
   function chooseMove(value: string) {
     setMove(value);
@@ -172,10 +192,11 @@ export default function Workspace() {
     setWorking(true);
     try {
       const queue = new Queue<string>();
-      for (const task of current.current.tasks.slice(
-        0,
-        current.current.gameLimit,
-      ))
+      for (const task of current.current.tasks
+        .filter((t) =>
+          matchesStyle(t.input, normalizeStyle(current.current.gameStyle)),
+        )
+        .slice(0, current.current.gameLimit))
         if (task.status === "pending") queue.enqueue(task.input.id);
       while (queue.size) {
         const id = queue.dequeue()!;
@@ -223,6 +244,7 @@ export default function Workspace() {
     if (
       ready &&
       state.tasks
+        .filter((t) => matchesStyle(t.input, normalizeStyle(state.gameStyle)))
         .slice(0, state.gameLimit)
         .some((t) => t.status === "pending") &&
       !runner.current
@@ -230,11 +252,28 @@ export default function Workspace() {
       void run();
   });
   const activeTasks = useMemo(
-    () => state.tasks.slice(0, state.gameLimit),
-    [state.tasks, state.gameLimit],
+    () =>
+      state.tasks
+        .filter((t) => matchesStyle(t.input, normalizeStyle(state.gameStyle)))
+        .slice(0, state.gameLimit),
+    [state.tasks, state.gameLimit, state.gameStyle],
   );
   const analyses = useMemo(
-    () => activeTasks.flatMap((t) => (t.result ? [t.result] : [])),
+    () =>
+      activeTasks.flatMap((t) =>
+        t.result
+          ? [
+              {
+                ...t.result,
+                game: {
+                  ...t.result.game,
+                  timeClass: t.input.timeClass ?? t.result.game.timeClass,
+                  timeControl: t.input.timeControl ?? t.result.game.timeControl,
+                },
+              },
+            ]
+          : [],
+      ),
     [activeTasks],
   );
   const groups = useMemo(() => report(analyses), [analyses]);
@@ -307,7 +346,9 @@ export default function Workspace() {
       );
     const tasks = reconcileTasks(
       current.current.tasks,
-      games,
+      games.filter((g) =>
+        matchesStyle(g, normalizeStyle(current.current.gameStyle)),
+      ),
       current.current.gameLimit,
     );
     const retained = new Set(
@@ -317,6 +358,7 @@ export default function Workspace() {
       ...s,
       username: name,
       mode: isSample ? "sample" : "personal",
+      importedStyle: normalizeStyle(s.gameStyle),
       tasks,
       attempts: s.attempts.filter((a) => retained.has(a.findingId)),
       practice: undefined,
@@ -356,6 +398,7 @@ export default function Workspace() {
         const data = await post("/api/import", {
           username: username.trim(),
           limit: limit - games.length,
+          style: normalizeStyle(current.current.gameStyle),
           ...(before ? { before } : {}),
         });
         for (const game of data.games as GameInput[]) {
@@ -385,7 +428,7 @@ export default function Workspace() {
       enqueue(games, username.trim());
       setNotice(
         games.length
-          ? `Using the latest ${games.length} of up to ${limit} eligible games; ${skipped} skipped across ${monthsRead} archive months. Saved analyses are reused.`
+          ? `Using ${games.length} ${STYLE_LABELS[normalizeStyle(current.current.gameStyle)]} games; ${skipped} skipped. Saved analyses are reused.`
           : "No eligible completed standard games were found. Try a PGN upload.",
       );
     } catch (e) {
@@ -417,6 +460,14 @@ export default function Workspace() {
         throw new Error(
           `No supported completed games were found in this file. ${skipped[0] ?? "Choose a PGN containing standard chess games."}`,
         );
+      if (
+        !games.some((g) =>
+          matchesStyle(g, normalizeStyle(current.current.gameStyle)),
+        )
+      )
+        throw new Error(
+          `No ${STYLE_LABELS[normalizeStyle(current.current.gameStyle)]} games match this file. Choose All styles or upload games in that style.`,
+        );
       enqueue(games, name);
       if (skipped.length)
         setNotice(
@@ -430,6 +481,7 @@ export default function Workspace() {
     setError("");
     try {
       const games = SAMPLE_PGNS.map((p) => fromPgn(p, "SamplePlayer"));
+      update((s) => ({ ...s, gameStyle: "all" }));
       setUsername("SamplePlayer");
       enqueue(games, "SamplePlayer", true);
       setNotice(
@@ -608,7 +660,7 @@ export default function Workspace() {
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <div className="app-shell">
+      <div className="app-shell" data-view={tab} data-sample={isSample}>
         <header className="topbar">
           <a
             href={activeTasks.length ? "/?view=analysis" : "/?view=import"}
@@ -624,7 +676,7 @@ export default function Workspace() {
           </a>
           <Journey
             stage={tab}
-            hasGames={activeTasks.length > 0}
+            hasGames={state.tasks.length > 0}
             hasReport={analyses.length > 0}
             onNavigate={go}
           />
@@ -642,13 +694,6 @@ export default function Workspace() {
             <>
               <div className="page-intro">
                 <div>
-                  <span className="stage-label">
-                    {tab === "import"
-                      ? "Step 1 of 3"
-                      : tab === "analysis"
-                        ? "Step 2 of 3"
-                        : "Step 3 of 3"}
-                  </span>
                   <h1 id="page-title" tabIndex={-1}>
                     {tab === "import"
                       ? "Start with your recent games"
@@ -662,12 +707,17 @@ export default function Workspace() {
                     {tab === "import"
                       ? "Find a recurring mistake, understand a better choice, and practice it."
                       : state.username
-                        ? `${state.username} · ${done} of ${activeTasks.length} games analyzed`
+                        ? `${state.username} · ${done} of ${activeTasks.length} games analyzed · ${STYLE_LABELS[normalizeStyle(state.gameStyle)]}`
                         : "Your own missed chances become your practice positions."}
                   </p>
                 </div>
-                {tab === "analysis" && activeTasks.length > 0 && (
+                {tab === "analysis" && state.tasks.length > 0 && (
                   <div className="report-settings">
+                    <StyleControl
+                      value={normalizeStyle(state.gameStyle)}
+                      onChange={changeStyle}
+                      disabled={analyzing || importing}
+                    />
                     <details>
                       <summary>Change games or game count</summary>
                       {limitControl}
@@ -675,9 +725,15 @@ export default function Workspace() {
                         A smaller count narrows the report now. Load games again
                         to get a fresh window or missing older games.
                       </p>
-                      <button onClick={() => navigate("import")}>
-                        Update my games
-                      </button>
+                      {normalizeStyle(state.importedStyle) !==
+                        normalizeStyle(state.gameStyle) && (
+                        <p className="small">
+                          Showing matching games from the saved window. Use Add
+                          games to fetch the latest {state.gameLimit} in this
+                          style.
+                        </p>
+                      )}
+                      {notice && <p className="small">{notice}</p>}
                     </details>
                   </div>
                 )}
@@ -686,10 +742,10 @@ export default function Workspace() {
                 <aside className="sample-banner">
                   <div>
                     <strong>You’re using sample games</strong>
-                    <p>
-                      Two constructed games, analyzed by the real engine. Try
-                      the flow, then use your own games.
-                    </p>
+                    <span className="small">
+                      {" "}
+                      · Two constructed games, checked by Stockfish.
+                    </span>
                   </div>
                   <button onClick={clearWorkspace} disabled={analyzing}>
                     Analyze my own games
@@ -715,10 +771,13 @@ export default function Workspace() {
                   </div>
                 </div>
               )}
-              {notice && !isSample && (
-                <p className="notice" role="status">
-                  {notice}
-                </p>
+              {notice && !isSample && tab === "import" && (
+                <details className="import-notice">
+                  <summary>Import details</summary>
+                  <p className="notice" role="status">
+                    {notice}
+                  </p>
+                </details>
               )}
               {analyzing && (
                 <section
@@ -798,6 +857,8 @@ export default function Workspace() {
               {tab === "import" ? (
                 <GameSetup
                   username={username}
+                  gameStyle={normalizeStyle(state.gameStyle)}
+                  onStyle={changeStyle}
                   onUsername={setUsername}
                   limitDraft={limitDraft}
                   onLimit={changeLimit}
@@ -808,7 +869,7 @@ export default function Workspace() {
                   onFallback={setFallback}
                   busy={analyzing || importing}
                   importing={importing}
-                  hasGames={activeTasks.length > 0}
+                  hasGames={state.tasks.length > 0}
                   onImport={() => void importPublic()}
                   onUpload={(file) => void upload(file)}
                   onSample={sample}
@@ -822,73 +883,6 @@ export default function Workspace() {
                 <>
                   {recommendation && selected ? (
                     <>
-                      <section
-                        className="focus-panel"
-                        aria-labelledby="focus-heading"
-                      >
-                        <div>
-                          <span className="section-label">
-                            {recommendation.recurring
-                              ? "Your first focus"
-                              : "Start with one decision"}
-                          </span>
-                          <h2 id="focus-heading">{recommendation.title}</h2>
-                          <p>
-                            {recommendation.recurring
-                              ? `This appeared in ${recommendation.games} separate games. Compare one example below, then try the position yourself.`
-                              : recommendation.concept === "unclassified"
-                                ? "The engine found a better choice, but no supported pattern matched. Compare the lines to investigate this decision."
-                                : "This is a useful example to revisit. More than one game is needed before calling it a recurring pattern."}
-                          </p>
-                          {recommendation.concept !== "unclassified" && (
-                            <p className="focus-habit">
-                              <strong>Remember:</strong>{" "}
-                              {CONCEPTS[recommendation.concept].hint}
-                            </p>
-                          )}
-                        </div>
-                        <div className="focus-actions">
-                          {supported.length > 0 ? (
-                            <>
-                              <button
-                                className="primary"
-                                onClick={() =>
-                                  resumable
-                                    ? navigate("practice")
-                                    : startPractice(recommendation.concept)
-                                }
-                              >
-                                {resumable
-                                  ? "Resume practice"
-                                  : "Practice this pattern"}
-                              </button>
-                              <button
-                                onClick={() =>
-                                  reviewExample(recommendation.examples[0])
-                                }
-                              >
-                                Review an example
-                              </button>
-                              <span className="small">
-                                {resumable
-                                  ? `Your place is saved at position ${practice!.index + 1} of ${practice!.ids.length}.`
-                                  : "Up to 5 positions from your own games."}
-                              </span>
-                            </>
-                          ) : (
-                            <button
-                              className="primary"
-                              onClick={() => {
-                                reviewExample(selected);
-                                setReview("best");
-                                setStep(1);
-                              }}
-                            >
-                              Compare the better choice
-                            </button>
-                          )}
-                        </div>
-                      </section>
                       <AnalysisDesk
                         groups={groups}
                         selected={selected}
@@ -906,7 +900,12 @@ export default function Workspace() {
                           setStep(0);
                         }}
                         onStep={setStep}
-                        onPractice={() => startPractice(undefined, selected)}
+                        onPractice={() =>
+                          resumable
+                            ? navigate("practice")
+                            : startPractice(selected.concept)
+                        }
+                        resumable={resumable}
                       />
                     </>
                   ) : analyzing ? (
@@ -924,18 +923,22 @@ export default function Workspace() {
                   ) : (
                     <EmptyState
                       title={
-                        analyses.length
-                          ? "No clear pattern found in this set"
-                          : failed.length
-                            ? "Retry the games above to build your report"
-                            : "Your report starts with your games"
+                        !activeTasks.length && state.tasks.length
+                          ? `No ${STYLE_LABELS[normalizeStyle(state.gameStyle)]} games in this saved window`
+                          : analyses.length
+                            ? "No clear pattern found in this set"
+                            : failed.length
+                              ? "Retry the games above to build your report"
+                              : "Your report starts with your games"
                       }
                       description={
-                        analyses.length
-                          ? "Our checks cover a few specific mistakes. No clear pattern does not mean every move was good. Try a larger window or a different set of games."
-                          : failed.length
-                            ? "Use Retry failed games to keep the same inputs, or choose a different game file."
-                            : "Add your completed games. We’ll show you a supported pattern and a position to practice."
+                        !activeTasks.length && state.tasks.length
+                          ? "Choose All styles to see saved games, or add games to load the latest games in this style."
+                          : analyses.length
+                            ? "Our checks cover a few specific mistakes. No clear pattern does not mean every move was good. Try a larger window or a different set of games."
+                            : failed.length
+                              ? "Use Retry failed games to keep the same inputs, or choose a different game file."
+                              : "Add your completed games. We’ll show you a supported pattern and a position to practice."
                       }
                       action={
                         analyses.length ? "Change or add games" : "Add my games"
@@ -965,6 +968,11 @@ export default function Workspace() {
                   revealed={practice!.revealed}
                   accepted={accepted}
                   saveStatus={saveStatus}
+                  styleName={
+                    games.get(practiceFinding.gameId)
+                      ? styleLabel(games.get(practiceFinding.gameId)!)
+                      : "Other"
+                  }
                   move={move}
                   grading={grading}
                   feedback={feedback}
@@ -1035,9 +1043,6 @@ export default function Workspace() {
                     </button>
                     <button onClick={() => startPractice(learned?.concept)}>
                       Practice again
-                    </button>
-                    <button onClick={() => navigate("import")}>
-                      Update my games
                     </button>
                   </div>
                   <a

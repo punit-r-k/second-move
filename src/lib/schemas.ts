@@ -1,6 +1,8 @@
 import { z } from "zod";
 export const gameSchema = z
   .object({
+    timeClass: z.string().max(30).optional(),
+    timeControl: z.string().max(100).optional(),
     endedAt: z.number().finite().nonnegative().optional(),
     id: z.string().max(100),
     pgn: z.string().min(10).max(50000),

@@ -11,6 +11,7 @@ import {
 } from "@/lib/types";
 import { findingExplanation, gameDate, type Pattern } from "@/lib/learning";
 import { phaseReport } from "@/lib/report";
+import { styleLabel } from "@/lib/game-style";
 const Board = dynamic(() => import("./Board"), {
   ssr: false,
   loading: () => <div className="board-placeholder">Loading position…</div>,
@@ -30,6 +31,7 @@ interface Props {
   onReview: (line: "played" | "best") => void;
   onStep: (step: number) => void;
   onPractice: () => void;
+  resumable: boolean;
 }
 export default function AnalysisDesk(p: Props) {
   const f = p.selected;
@@ -57,7 +59,7 @@ export default function AnalysisDesk(p: Props) {
                   Move {Math.ceil(e.ply / 2)} vs {opponent ?? "opponent"}
                 </strong>
                 <span>
-                  {gameDate(game)} · {game?.player === "b" ? "Black" : "White"}
+                  {gameDate(game)} · {game ? styleLabel(game) : "Other"}
                 </span>
               </button>
             );
@@ -89,13 +91,13 @@ export default function AnalysisDesk(p: Props) {
               </button>
               {active && (
                 <div className="example-list">
-                  {g.examples.slice(0, 5).map(example)}
-                  {g.examples.length > 5 && (
+                  {g.examples.slice(0, 2).map(example)}
+                  {g.examples.length > 2 && (
                     <details>
                       <summary>
-                        Show {g.examples.length - 5} more positions
+                        Show {g.examples.length - 2} more positions
                       </summary>
-                      {g.examples.slice(5).map(example)}
+                      {g.examples.slice(2).map(example)}
                     </details>
                   )}
                 </div>
@@ -138,22 +140,25 @@ export default function AnalysisDesk(p: Props) {
             <strong>{f.bestSan}</strong>
           </button>
         </div>
-        <p className="board-instruction">
-          Choose a line above, then use <strong>Next move</strong> to follow the
-          reply.
-        </p>
         <div className="board-controls">
-          <button onClick={() => p.onStep(0)} disabled={p.step === 0}>
-            Reset
-          </button>
           <button
             onClick={() => p.onStep(Math.max(0, p.step - 1))}
             disabled={p.step === 0}
           >
             Previous
           </button>
+          <input
+            type="range"
+            aria-label="Position in continuation"
+            min={0}
+            max={p.line.length}
+            value={p.step}
+            onChange={(e) => p.onStep(Number(e.target.value))}
+            aria-valuetext={`Step ${p.step} of ${p.line.length}`}
+            title={sanLine(f.fen, p.line).join(" ")}
+          />
           <span>
-            {p.step} / {p.line.length}
+            {p.step}/{p.line.length}
           </span>
           <button
             className="next-move"
@@ -163,27 +168,20 @@ export default function AnalysisDesk(p: Props) {
             Next move
           </button>
         </div>
-        <div className="move-line" aria-label="Continuation moves">
-          {sanLine(f.fen, p.line).map((san, i) => (
-            <button
-              key={i}
-              aria-label={`Show position after ${san}, step ${i + 1}`}
-              aria-pressed={p.step === i + 1}
-              onClick={() => p.onStep(i + 1)}
-            >
-              {san}
-            </button>
-          ))}
-        </div>
-        {p.step === p.line.length && p.line.length > 0 && (
-          <p className="line-finished">
-            That’s the saved continuation. Compare the other line or try this
-            position yourself.
-          </p>
-        )}
+        <p
+          className="continuation-caption sr-only"
+          title={sanLine(f.fen, p.line).join(" ")}
+        >
+          <span>
+            Step {p.step} of {p.line.length}
+          </span>{" "}
+          · {sanLine(f.fen, p.line).join(" ")}
+        </p>
       </section>
       <aside className="evidence-panel">
-        <span className="section-label">What to notice</span>
+        <span className="section-label">
+          What to notice · {p.game ? styleLabel(p.game) : "Other"}
+        </span>
         <h2>{CONCEPTS[f.concept].title}</h2>
         <p className="game-label">
           {p.game?.white} vs {p.game?.black}
@@ -198,7 +196,7 @@ export default function AnalysisDesk(p: Props) {
         )}
         {f.concept !== "unclassified" ? (
           <button className="primary full" onClick={p.onPractice}>
-            Try this position
+            {p.resumable ? "Resume practice" : "Practice this pattern"}
           </button>
         ) : (
           <p className="small">
@@ -235,8 +233,8 @@ export function PhaseOverview({
 }) {
   const statistics = phaseReport(analyses);
   return (
-    <section className="phase-section">
-      <h2>Where to look in the game</h2>
+    <details className="phase-section">
+      <summary>Opening, middlegame and endgame statistics</summary>
       <p>
         Use these examples to choose what to review next. Counts describe this
         set of games, not your ability rating.
@@ -335,6 +333,6 @@ export function PhaseOverview({
           bounded, and incomplete comparisons are omitted.
         </p>
       </details>
-    </section>
+    </details>
   );
 }

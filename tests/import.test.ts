@@ -8,6 +8,13 @@ import {
 } from "../src/lib/game-window";
 import type { Task } from "../src/lib/storage";
 import type { Analysis } from "../src/lib/types";
+import {
+  clockStyle,
+  gameStyle,
+  matchesStyle,
+  normalizeStyle,
+  styleLabel,
+} from "../src/lib/game-style";
 
 const base = "https://api.chess.com/pub/player/tester/games/";
 function pgn(id: number, date = "2026.11.27", time = "12:00:00") {
@@ -40,6 +47,33 @@ function upstream(months: Record<string, unknown[]>) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("most recent adjustable public-game window", () => {
+  it("fills a style-specific window from older archives rather than filtering the newest mixed window", async () => {
+    upstream({
+      "2026/10": [{ ...game(1), time_class: "rapid", time_control: "600" }],
+      "2026/11": [
+        game(4),
+        game(5),
+        { ...game(3), time_class: "rapid", time_control: "600" },
+      ],
+    });
+    const result = await importGames("tester", 2, undefined, "rapid");
+    expect(result.games.map((g) => g.endedAt)).toEqual([3, 1]);
+    expect(result.games.every((g) => gameStyle(g) === "rapid")).toBe(true);
+    expect(result.games[0].timeControl).toBe("600");
+    expect(result.style).toBe("rapid");
+  });
+  it("includes daily and unknown controls in Other, while using the provider class first", async () => {
+    upstream({
+      "2026/11": [
+        { ...game(1), time_class: "daily", time_control: "1/86400" },
+        { ...game(2), time_class: "rapid", time_control: "60" },
+        { ...game(3), time_class: undefined, time_control: "?" },
+      ],
+    });
+    const result = await importGames("tester", 3, undefined, "other");
+    expect(result.games.map((g) => g.endedAt)).toEqual([3, 1]);
+    expect(styleLabel(result.games[1])).toBe("Other · Daily");
+  });
   it("defaults to exactly 50 newest games, including rated and unrated fast time controls", async () => {
     upstream({ "2026/11": Array.from({ length: 70 }, (_, i) => game(i)) });
     const data = await importGames("TESTER");
@@ -100,6 +134,29 @@ describe("most recent adjustable public-game window", () => {
       await expect(importGames("tester", limit)).rejects.toThrow(
         "Choose between",
       );
+  });
+});
+describe("game styles for public and uploaded games", () => {
+  it("uses the 40-move clock estimate at the bullet/blitz/rapid boundaries", () => {
+    expect(clockStyle("179")).toBe("bullet");
+    expect(clockStyle("180")).toBe("blitz");
+    expect(clockStyle("599")).toBe("blitz");
+    expect(clockStyle("600")).toBe("rapid");
+    expect(clockStyle("120+12")).toBe("rapid");
+    for (const clock of ["?", "-", "0", "1/86400", "40/7200:3600"])
+      expect(clockStyle(clock)).toBe("other");
+  });
+  it("retains PGN clocks and gives existing records an honest fallback", () => {
+    const rapid = fromPgn(
+      pgn(1).replace("[Result", '[TimeControl "600"]\n[Result'),
+      "tester",
+    );
+    expect(rapid.timeControl).toBe("600");
+    expect(matchesStyle(rapid, "rapid")).toBe(true);
+    expect(gameStyle({ ...rapid, timeClass: "blitz" })).toBe("blitz");
+    expect(styleLabel(fromPgn(pgn(2), "tester"))).toBe("Other · Clock unknown");
+    expect(normalizeStyle(undefined)).toBe("all");
+    expect(normalizeStyle("invalid")).toBe("all");
   });
 });
 describe("saved report window", () => {

@@ -4,6 +4,7 @@ import { SAMPLE_PGNS } from "../../src/lib/samples";
 test("analyzes real sample positions, persists results and records a graded attempt", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -18,7 +19,7 @@ test("analyzes real sample positions, persists results and records a graded atte
     .getByRole("button", { name: "Try two sample games", exact: true })
     .click();
   await expect(
-    page.getByText("SamplePlayer · 2 of 2 games analyzed"),
+    page.getByText("SamplePlayer · 2 of 2 games analyzed", { exact: false }),
   ).toBeVisible({ timeout: 60000 });
   await expect(
     page.getByText("Repeated pattern", { exact: true }),
@@ -26,13 +27,17 @@ test("analyzes real sample positions, persists results and records a graded atte
   await expect(
     page.getByRole("img", { name: "Chessboard, White at bottom" }),
   ).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeLessThanOrEqual(720);
   await page.screenshot({
     path: "docs/screenshots/analysis-desktop.png",
     fullPage: true,
   });
   await page.reload();
   await expect(
-    page.getByText("SamplePlayer · 2 of 2 games analyzed"),
+    page.getByText("SamplePlayer · 2 of 2 games analyzed", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: /^Better choice/ }).click();
   await page.getByRole("button", { name: "Next move", exact: true }).click();
@@ -42,13 +47,12 @@ test("analyzes real sample positions, persists results and records a graded atte
   await page
     .getByRole("button", { name: "Practice this pattern", exact: true })
     .click();
-  const winningMove = (
-    await page
-      .getByLabel("Choose a legal move")
-      .locator("option")
-      .allTextContents()
-  ).find((s) => /^Rx[ab]8\+?$/.test(s));
-  expect(winningMove).toBeTruthy();
+  await expect(page.getByLabel("Choose a legal move")).toHaveCount(0);
+  await expect(page.getByLabel("Selected move")).toBeVisible();
+  await expect(page.locator("cg-board")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeLessThanOrEqual(720);
   const box = await page.locator("cg-board").boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.click(
@@ -59,7 +63,10 @@ test("analyzes real sample positions, persists results and records a graded atte
     box!.x + (box!.width * 7.5) / 8,
     box!.y + (box!.height * 5.5) / 8,
   );
-  await expect(page.getByLabel("Choose a legal move")).toHaveValue("h2h3");
+  await expect(page.getByLabel("Selected move")).toHaveAttribute(
+    "data-uci",
+    "h2h3",
+  );
   await page
     .getByRole("button", { name: "Check my move", exact: true })
     .click();
@@ -79,16 +86,17 @@ test("analyzes real sample positions, persists results and records a graded atte
       }),
     { times: 1 },
   );
-  await page.getByLabel("Choose a legal move").selectOption({ label: "h4" });
+  await page.getByText("Hint and other options", { exact: true }).click();
+  await page.getByLabel("Type a move", { exact: true }).fill("h4");
+  await page.getByLabel("Type a move", { exact: true }).press("Enter");
   await page
     .getByRole("button", { name: "Check my move", exact: true })
     .click();
   await expect(
     page.getByText("The result is uncertain", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByLabel("Choose a legal move")
-    .selectOption({ label: winningMove! });
+  await page.getByLabel("Type a move", { exact: true }).fill("Rxa8+");
+  await page.getByLabel("Type a move", { exact: true }).press("Enter");
   await page
     .getByRole("button", { name: "Check my move", exact: true })
     .click();
@@ -98,6 +106,9 @@ test("analyzes real sample positions, persists results and records a graded atte
     timeout: 20000,
   });
   await expect(page.getByText("Progress saved", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Next position", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
   await page.screenshot({
     path: "docs/screenshots/practice-desktop.png",
     fullPage: true,
@@ -110,7 +121,7 @@ test("analyzes real sample positions, persists results and records a graded atte
   await page
     .getByRole("button", { name: "Next position", exact: true })
     .click();
-  await page.getByRole("button", { name: "Get a hint", exact: true }).click();
+  await page.getByText("Hint and other options", { exact: true }).click();
   await expect(page.getByText("Look for this", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Show answer and explanation", exact: true })
@@ -199,9 +210,8 @@ test("shows a next action for setup errors, empty reports, and an empty practice
   await expect(
     page.getByRole("heading", { name: "No clear pattern found in this set" }),
   ).toBeVisible({ timeout: 30000 });
-  await expect(
-    page.getByRole("status").filter({ hasText: "Skipped 1 unsupported game" }),
-  ).toBeVisible();
+  await page.getByText("Change games or game count", { exact: true }).click();
+  await expect(page.getByText(/Skipped 1 unsupported game/)).toBeVisible();
   await expect(page.locator("cg-board")).toHaveCount(0);
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(

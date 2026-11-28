@@ -6,9 +6,12 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function POST(request: Request) {
   return guarded(request, async () => {
-    const { username, limit, before } = z
+    const { username, limit, before, style } = z
       .object({
         username: z.string().regex(/^[a-zA-Z0-9_-]{1,25}$/),
+        style: z
+          .enum(["all", "rapid", "blitz", "bullet", "other"])
+          .default("all"),
         limit: z
           .number()
           .int()
@@ -22,6 +25,6 @@ export async function POST(request: Request) {
       })
       .strict()
       .parse(await body(request, 300));
-    return importGames(username, limit, before);
+    return importGames(username, limit, before, style);
   });
 }

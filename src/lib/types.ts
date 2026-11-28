@@ -6,6 +6,8 @@ export type Concept =
   | "unclassified";
 export type Phase = "opening" | "middlegame" | "endgame";
 export interface GameInput {
+  timeClass?: string;
+  timeControl?: string;
   endedAt?: number;
   id: string;
   pgn: string;

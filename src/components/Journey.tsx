@@ -1,6 +1,37 @@
 "use client";
 import type { Stage } from "@/lib/learning";
 import { MAX_GAME_LIMIT } from "@/lib/game-window";
+import { STYLE_LABELS, type StyleFilter } from "@/lib/game-style";
+export function StyleControl({
+  value,
+  onChange,
+  disabled = false,
+  id = "game-style",
+}: {
+  value: StyleFilter;
+  onChange: (style: StyleFilter) => void;
+  disabled?: boolean;
+  id?: string;
+}) {
+  return (
+    <div className="style-control">
+      <label htmlFor={id}>Game style</label>
+      <select
+        id={id}
+        name="gameStyle"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as StyleFilter)}
+      >
+        {(Object.keys(STYLE_LABELS) as StyleFilter[]).map((style) => (
+          <option key={style} value={style}>
+            {STYLE_LABELS[style]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 export function Journey({
   stage,
   hasGames,
@@ -68,9 +99,7 @@ export function GameCount({
         onBlur={onBlur}
         aria-describedby="game-limit-help"
       />
-      <span id="game-limit-help">
-        Choose 1–{MAX_GAME_LIMIT}. We start with 50.
-      </span>
+      <span id="game-limit-help">Choose 1–{MAX_GAME_LIMIT} games.</span>
     </div>
   );
 }

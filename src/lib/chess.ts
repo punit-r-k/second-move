@@ -74,6 +74,9 @@ export function fromPgn(
     ...(Number.isFinite(endedMs) && endedMs >= 0
       ? { endedAt: endedMs / 1000 }
       : {}),
+    ...(headers.TimeControl
+      ? { timeControl: headers.TimeControl.slice(0, 100) }
+      : {}),
     id: localId(pgn + "|" + player),
     pgn,
     player,

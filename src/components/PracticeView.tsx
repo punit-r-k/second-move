@@ -20,6 +20,7 @@ interface Props {
   revealed: boolean;
   accepted: boolean;
   saveStatus: SaveStatus;
+  styleName: string;
   move: string;
   grading: boolean;
   feedback: string;
@@ -33,7 +34,8 @@ interface Props {
   onReview: () => void;
 }
 export default function PracticeView(p: Props) {
-  const [hintOpen, setHintOpen] = useState(false);
+  const [typedMove, setTypedMove] = useState("");
+  const [moveError, setMoveError] = useState("");
   const promotions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (p.promotion.length)
@@ -41,6 +43,21 @@ export default function PracticeView(p: Props) {
   }, [p.promotion.length]);
   const legal = new Chess(p.finding.fen).moves({ verbose: true });
   const selected = legal.find((m) => uci(m) === p.move);
+  function applyTypedMove() {
+    try {
+      const board = new Chess(p.finding.fen);
+      const input = typedMove.trim();
+      const move = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(input)
+        ? play(board, input)
+        : board.move(input);
+      p.onMove(uci(move));
+      setMoveError("");
+    } catch {
+      setMoveError(
+        "That move is not legal here. Enter a legal move such as Nf3, or move a piece on the board.",
+      );
+    }
+  }
   let fen = p.finding.fen;
   const shownMove = p.revealed ? p.move || p.finding.best : p.move;
   if (shownMove) {
@@ -65,6 +82,7 @@ export default function PracticeView(p: Props) {
                 ? "Compare what changed"
                 : `${p.orientation === "w" ? "White" : "Black"} to move · You are ${p.orientation === "w" ? "White" : "Black"}`}
             </span>
+            <span className="style-pill">{p.styleName}</span>
           </div>
           <span
             className="saved-status"
@@ -102,18 +120,9 @@ export default function PracticeView(p: Props) {
           {p.revealed
             ? "The highlighted move is the choice shown on the board."
             : p.move
-              ? `You chose ${selected?.san ?? p.move}. Check it, or choose a different move.`
-              : "Move a piece, or use the legal-move selector. Then check your choice."}
+              ? `You chose ${selected?.san ?? p.move}. Check it, or use Undo to choose again.`
+              : "Drag a piece to a marked square, or select the piece and its destination."}
         </p>
-        {p.move && !p.revealed && (
-          <button
-            className="change-move"
-            onClick={() => p.onMove("")}
-            disabled={p.grading}
-          >
-            Choose a different move
-          </button>
-        )}
       </div>
       <aside className="practice-panel" aria-labelledby="practice-question">
         <span className="section-label">Your turn to apply it</span>
@@ -152,21 +161,19 @@ export default function PracticeView(p: Props) {
               </div>
             ) : (
               <>
-                <label htmlFor="practice-move">Choose a legal move</label>
-                <select
-                  id="practice-move"
-                  name="practiceMove"
-                  value={p.move}
-                  disabled={p.grading}
-                  onChange={(e) => p.onMove(e.target.value)}
-                >
-                  <option value="">Select a move…</option>
-                  {legal.map((m) => (
-                    <option key={uci(m)} value={uci(m)}>
-                      {m.san}
-                    </option>
-                  ))}
-                </select>
+                <div className="move-choice">
+                  <div>
+                    <span className="small">Your choice</span>
+                    <output aria-label="Selected move" data-uci={p.move}>
+                      {selected?.san ?? "Drag a piece on the board"}
+                    </output>
+                  </div>
+                  {p.move && (
+                    <button onClick={() => p.onMove("")} disabled={p.grading}>
+                      Undo
+                    </button>
+                  )}
+                </div>
                 <button
                   className="primary full"
                   disabled={!selected || p.grading}
@@ -198,23 +205,39 @@ export default function PracticeView(p: Props) {
                 <p>{p.feedback}</p>
               </div>
             )}
-            <div className="practice-support">
-              <button
-                onClick={() => setHintOpen((v) => !v)}
-                aria-expanded={hintOpen}
-              >
-                {hintOpen ? "Hide hint" : "Get a hint"}
-              </button>
-              <button onClick={p.onReveal} disabled={p.grading}>
-                Show answer and explanation
-              </button>
-            </div>
-            {hintOpen && (
+            <details className="practice-tools">
+              <summary>Hint and other options</summary>
               <div className="hint-note">
                 <strong>Look for this</strong>
                 <p>{CONCEPTS[p.finding.concept].hint}</p>
               </div>
-            )}
+              <label htmlFor="typed-move">Type a move, then press Enter</label>
+              <input
+                id="typed-move"
+                name="typedMove"
+                aria-label="Type a move"
+                value={typedMove}
+                onChange={(e) => setTypedMove(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyTypedMove();
+                  }
+                }}
+                placeholder="Nf3 or e2e4…"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={p.grading}
+              />
+              {moveError && (
+                <p role="alert" className="field-error">
+                  {moveError}
+                </p>
+              )}
+              <button onClick={p.onReveal} disabled={p.grading}>
+                Show answer and explanation
+              </button>
+            </details>
           </>
         ) : (
           <>
@@ -245,7 +268,10 @@ export default function PracticeView(p: Props) {
                 <dd>{p.finding.bestSan}</dd>
               </div>
             </dl>
-            <p>{findingExplanation(p.finding)}</p>
+            <details>
+              <summary>Why this helps</summary>
+              <p>{findingExplanation(p.finding)}</p>
+            </details>
             <div className="habit">
               <strong>Remember this next game</strong>
               <p>{CONCEPTS[p.finding.concept].hint}</p>
@@ -253,7 +279,7 @@ export default function PracticeView(p: Props) {
             <button className="primary full" onClick={p.onNext}>
               {p.index + 1 === p.total ? "Finish practice" : "Next position"}
             </button>
-            <button className="full" onClick={p.onReview}>
+            <button className="text-action" onClick={p.onReview}>
               Compare both lines
             </button>
           </>

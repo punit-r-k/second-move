@@ -1,5 +1,17 @@
 # Validation record
 
+## Compact layout and game styles
+
+The update passes **34 algorithm/import/engine tests** and **13 browser checks**, plus the production build, its TypeScript check, and Prettier. The browser suite's initial primary-flow failure exposed a test race with the dynamically loaded board; the test now waits for the board to mount before measuring it. The other 12 checks passed together, and the corrected primary flow passed separately against the same final production build.
+
+Viewport checks cover **1280×720** and **1440×900**: collapsed setup, review, initial practice, and revealed practice have document heights no greater than the viewport and no horizontal overflow. Finish practice is fully in view after revealing. The real-engine sample workflow also runs at 1280×720, checks review/initial practice height including the sample banner, and confirms that Next position remains fully visible after an accepted answer. Expanding optional material, active progress/errors, phone layouts, and browser zoom may require scrolling; there is no claim that all content always fits every screen.
+
+Mouse and native touch tests cover the supplied screenshot position, visible piece tracking, legal captures, rejected illegal/opponent drags, Black orientation, castling, and underpromotion. These use explicit UI fixtures; their invented evidence fields are not engine accuracy measurements. The separate primary flow uses real Stockfish for analysis, retry and accepted grading. The move dropdown is absent; keyboard entry is exercised through the help disclosure.
+
+Style checks cover the 180/600-second boundaries, the 40-increment clock estimate, provider-class precedence, daily/unknown controls, PGN clock retention, finding older matching games before filling the count, saved report/phase/practice scope, import request style, persisted preferences, empty filtered reports, and cached-analysis reuse. Public archive responses are mocked for deterministic import tests. The primary constructed-game analysis and grading remain real engine calls.
+
+The [screen map](SCREEN_LAYOUT.md), [1280 px practice](screenshots/practice-1280.png), [1280 px review](screenshots/review-1280.png), [1440 px practice](screenshots/practice-1440.png), and [1440 px review](screenshots/review-1440.png) record the layout. These four layout images use UI fixtures. The main README image and practice/completion images use actual engine results on constructed sample games. Desktop/mobile screenshots were visually inspected. Local Markdown link checks found no missing targets. Earlier sections below describe previous releases.
+
 ## Guided interface update
 
 The current version passes **30 algorithm/import/engine tests** and **4 browser workflows**, plus the production Next.js build and TypeScript check. The primary workflow runs real Stockfish analysis and grading: initial setup, sample report, move comparison, pointer move selection, retry feedback, accepted move, saved choice after reload, hint, reveal, completion recap, mobile board, and sample-to-personal transition. An inconclusive grading response is explicitly mocked once to verify that uncertainty gives a next action; it is not treated as an engine-accuracy measurement.
